@@ -49,6 +49,21 @@ npx expo start       # telefonda: QR kodunu Expo Go ile okut
 
 Bildirimler web'de çalışmaz; telefonda denenmeli.
 
+### Telefona APK olarak kurma
+
+Hazır APK, GitHub'daki [Releases](https://github.com/Phalascar/kitapla-ingilizce/releases) sayfasındadır. Telefonda `KitaplaIngilizce.apk` dosyasını indir ve aç. Telefon "bilinmeyen kaynaklardan yükleme" izni isterse, yalnızca indirdiğin tarayıcı ya da dosya uygulaması için izin ver. APK, ARM işlemcili telefonlarda çalışır (neredeyse bütün Android telefonlar).
+
+APK'yı bu bilgisayarda yeniden derlemek için Expo hesabı gerekmez:
+
+```bash
+npm run apk          # → dist/KitaplaIngilizce.apk
+```
+
+- Gerekenler: JDK 17 ve Android SDK/NDK. Unity'nin Android modülü kuruluysa betik onları kendisi bulur; değilse `JAVA_HOME` ve `ANDROID_HOME` ortam değişkenlerini ver.
+- Proje yolu uzunsa (Windows'taki 260 karakter sınırı), betik projeyi `C:\kb` klasörüne kopyalayıp orada derler. Başka bir klasör için `KITAPLA_BUILD_DIR` değişkenini ver.
+- APK hata ayıklama anahtarıyla imzalanır. Bu, telefona elle kurmak için yeterlidir ama Play Store için değildir.
+- APK'da sunucu yoktur, bu yüzden "Bu cümlede ne demek?" yapay zekâ düğmesi APK'da görünmez. Sözlük ve diğer her şey çevrimdışı çalışır.
+
 ### Yapay zekâ kurulumu (isteğe bağlı)
 
 Kelime açıklamaları sunucu tarafında Claude API ile yapılır ([src/server/explain.ts](src/server/explain.ts)). Anahtar uygulamanın içine konmaz.
@@ -72,18 +87,19 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 | `src/data/` | Üretilmiş veri: kitap listeleri, hikâyeler, gramer dersleri (`grammar/`), TOEFL içeriği, CEFR seviyeleri, oyun kelimeleri |
 | `assets/kitap/` | Klasiklerin sayfaları (açılınca yüklenir) |
 | `assets/klasik/` | Klasiklerin küçültülmüş resimleri ve kapakları |
-| `assets/kapak/` | Resimsiz baskılar için tasarlanan kapaklar (varsa derlemede kullanılır) |
+| `assets/kapak/` | Resimsiz 29 baskı için Adobe Firefly ile üretilen kapaklar (derlemede kullanılır) |
 | `assets/sozluk/` | Çevrimdışı sözlük dosyaları (açılınca yüklenir) |
 | `icerik/` | Ham içerik: hikâye metinleri, katalog, kelime listeleri, elle yazılmış Türkçe anlamlar |
 | `scripts/build-data.mts` | `icerik/` → `src/data/` (`npm run data`) |
 | `scripts/build-classics.mts` | Gutenberg baskılarını indirir, sayfalara böler, resimleri küçültür (`npm run classics`); `--heads <pg>` başlık yapısını gösterir |
 | `scripts/build-dictionary.mts` | Sözlüğü Vikisözlük ve WordNet verilerinden üretir |
+| `scripts/build-apk.mjs` | Telefona kurulabilen APK'yı bu bilgisayarda derler (`npm run apk`) |
 | `scripts/build-grammar-examples.mts`, `build-path-words.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, harita kelime paketleri, eş/zıt anlam oyunu verisi |
 
 ## İçerik ve lisanslar
 
 - **Hikâyeler:** [StoryWeaver](https://storyweaver.org.in) (Pratham Books, CC BY 4.0) ve [African Storybook](https://africanstorybook.org) (CC BY 3.0/4.0). Ticari olmayan kullanıma izin veren (NC) hikâyeler alınmadı.
-- **Klasikler:** [Project Gutenberg](https://www.gutenberg.org) baskıları (ABD'de kamu malı). Yazar, çizer ve çevirmenlerin hepsi 1956'dan önce öldü; çizerinin ölüm tarihi bilinmeyen baskıların yalnızca metni alındı. Ayrıntılar ve kaynak bağlantıları [icerik/kitaplar/KAYNAKLAR.md](icerik/kitaplar/KAYNAKLAR.md) dosyasında. Gutenberg'in logolu kapakları kullanılmadı.
+- **Klasikler:** [Project Gutenberg](https://www.gutenberg.org) baskıları (ABD'de kamu malı). Yazar, çizer ve çevirmenlerin hepsi 1956'dan önce öldü; çizerinin ölüm tarihi bilinmeyen baskıların yalnızca metni alındı. Ayrıntılar ve kaynak bağlantıları [icerik/kitaplar/KAYNAKLAR.md](icerik/kitaplar/KAYNAKLAR.md) dosyasında. Gutenberg'in logolu kapakları kullanılmadı. İç resmi alınmayan 29 baskının kapakları Adobe Firefly ile üretildi.
 - **Sözlük:** Türkçe ve İngilizce Vikisözlük verileri ([kaikki.org](https://kaikki.org) / wiktextract, CC BY-SA 4.0) ve Open English WordNet 2025 (CC BY 4.0). Türetilen sözlük CC BY-SA 4.0'dır. Elle yazılmış kısa anlamlar `icerik/sozluk/` klasöründe.
 - **Kelime seviyeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;

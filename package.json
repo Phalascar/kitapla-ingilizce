@@ -50,6 +50,7 @@
     "lint": "expo lint",
     "data": "node --no-warnings scripts/build-data.mts",
     "classics": "node --no-warnings scripts/build-classics.mts",
+    "apk": "node scripts/build-apk.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

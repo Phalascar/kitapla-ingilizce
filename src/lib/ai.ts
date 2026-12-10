@@ -1,9 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 import type { Level } from '@/lib/data';
 import type { Explanation } from '@/lib/explain-schema';
 
 export type { Explanation };
+
+/**
+ * Yapay zekâ açıklaması sunucu ister (src/app/api/explain+api.ts). Web'de ve geliştirme
+ * sırasında sunucu var; telefona kurulan APK'da sunucu yayında olmadığı için düğme gizlenir.
+ */
+export const AI_AVAILABLE = Platform.OS === 'web' || __DEV__;
 
 /** Kullanıcıya gösterilebilecek Türkçe mesajlı hata. */
 export class AiError extends Error {}

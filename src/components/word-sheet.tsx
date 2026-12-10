@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Button, LevelBadge, Row } from '@/components/ui';
 import { WordSenses } from '@/components/word-details';
 import { MaxContentWidth } from '@/constants/theme';
-import { AiError, explainWord, type Explanation } from '@/lib/ai';
+import { AI_AVAILABLE, AiError, explainWord, type Explanation } from '@/lib/ai';
 import type { Level, WordInfo } from '@/lib/data';
 import { entryMeaning, useDictEntry } from '@/lib/dictionary';
 import { speak } from '@/lib/speech';
@@ -132,7 +132,7 @@ export function WordSheet({
               onPress={() => router.push({ pathname: '/word/[w]', params: { w: entry.w } })}
             />
           ) : null}
-          {ai.status === 'idle' ? (
+          {AI_AVAILABLE && ai.status === 'idle' ? (
             <Button label="✨ Bu cümlede ne demek?" variant="secondary" small onPress={askAi} />
           ) : null}
         </Row>

@@ -112,7 +112,7 @@ Aynı eserin farklı seviyelerdeki baskıları ayrı kitap olarak eklendi ve uyg
 | The Picture of Dorian Gray | C1 | Oscar Wilde | iç resim alınmadı | Dünya klasiği | [PG 174](https://www.gutenberg.org/ebooks/174) |
 
 - **Lisans kontrolü:** Bütün eserler 1930'dan önce yayımlandı (ABD'de kamu malı). Resmi alınan baskılarda çizerlerin ölüm yılları: John Tenniel 1914, E. Gertrude Thomson 1929, Walter Crane 1915, Howard Pyle 1911, Wallace Goldsmith 1935, F. H. Townsend 1920. Yeniden anlatan ve çevirmenler: Mary Godolphin (Lucy Aikin'in takma adı) 1864, John Lang 1917 (editör Louey Chisholm 1948), Edward Abbott Parry 1943, U. Waldo Cutler 1934, Charles Lamb 1834, Samuel Butler 1902, James Baldwin 1925. Yazarların en geç ölenleri L. M. Montgomery (1942) ve Eleanor H. Porter (1920); hepsi 1956'dan önce.
-- **Resimsiz baskılar:** Çizerinin kim olduğu ya da ölüm tarihi belli olmayan baskılardan yalnızca metin alındı ("iç resim alınmadı"). Bu kitapların kapakları ayrıca tasarlanır (`assets/kapak/`).
+- **Resimsiz baskılar:** Çizerinin kim olduğu ya da ölüm tarihi belli olmayan baskılardan yalnızca metin alındı ("iç resim alınmadı"). Bu 29 kitabın kapakları bu uygulama için Adobe Firefly (Firefly Image 4) ile üretildi (`assets/kapak/`). Kapaklarda yazı yoktur; hiçbiri bir baskının kapağının kopyası değildir.
 - **Metin düzeltmeleri:** Gutenberg'in başlık, son, dipnot ve "Transcriber's Note" bölümleri ayıklandı; Fifty Famous Stories'deki çocuklar için hecelenmiş kelimeler ("to-geth-er") birleştirildi.
 
 ## Kelime listeleri (`../kelime-listeleri/`)
