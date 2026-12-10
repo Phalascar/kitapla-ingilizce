@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { GameResult, GameScreen, LetterKeyboard, playedToday, ScorePill, useHardwareKeys, WordRow, type KeyState } from '@/components/game-ui';
 import { Body, Button, Card, Row } from '@/components/ui';
 import { CEFR, GLOSSARY, LEVELS, type Level } from '@/lib/data';
-import { pickWords, shortMeaning, wordPool, type PoolWord } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, type PoolWord, shortMeaning, wordPool } from '@/lib/games/pool';
 import { pickForDay } from '@/lib/seed';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -56,7 +56,7 @@ const DAILY_ID = 'daily-guess';
 export function GuessGame({ daily = false }: { daily?: boolean }) {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [answer, setAnswer] = useState(() => (daily ? dailyAnswer(state.today.date) : pickAnswer(state.level, state.words)));
+  const [answer, setAnswer] = useState(() => (daily ? dailyAnswer(state.today.date) : pickAnswer(playLevel(state), playDeck(state))));
   // bugün zaten çözüldüyse (oyun açılırken bakılır; bitirince değişmez)
   const [doneBefore] = useState(() => daily && playedToday(state.daily, DAILY_ID, state.today.date));
   const [guesses, setGuesses] = useState<string[]>([]);
@@ -118,7 +118,7 @@ export function GuessGame({ daily = false }: { daily?: boolean }) {
       playFree();
       return;
     }
-    setAnswer(pickAnswer(state.level, state.words));
+    setAnswer(pickAnswer(playLevel(state), playDeck(state)));
     setGuesses([]);
     setCurrent('');
     setMessage('');

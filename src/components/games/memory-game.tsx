@@ -5,7 +5,7 @@ import { GameResult, GameScreen, ScorePill } from '@/components/game-ui';
 import { Body } from '@/components/ui';
 import { MaxContentWidth } from '@/constants/theme';
 import type { Level } from '@/lib/data';
-import { pickWords, shuffle, secondsSince, wordPool, type PoolWord } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, type PoolWord, secondsSince, shuffle, wordPool } from '@/lib/games/pool';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import type { Card as SrsCard } from '@/lib/srs';
@@ -30,7 +30,7 @@ export function MemoryGame() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const { state, recordGame } = useStore();
-  const [game, setGame] = useState(() => newDeck(state.level, state.words));
+  const [game, setGame] = useState(() => newDeck(playLevel(state), playDeck(state)));
   const [open, setOpen] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -72,7 +72,7 @@ export function MemoryGame() {
   };
 
   const restart = () => {
-    setGame(newDeck(state.level, state.words));
+    setGame(newDeck(playLevel(state), playDeck(state)));
     setOpen([]);
     setMatched([]);
     setMoves(0);

@@ -5,12 +5,15 @@ import type { Level } from './data';
 import { afterLesson, afterReview, type LessonProgress } from './grammar';
 import { pickQuests, QUESTS, type QuestKey } from './quests';
 import { newCard, reviewCard, type Card, type Grade } from './srs';
+import { nextProgress, type VocabOutcome, type VocabProgress } from './vocab';
 
 const STORAGE_KEY = 'kitapla-ingilizce:v1';
 
 /** Eski ekranlar için: temel görev hedefleri */
 export const GOALS = { pages: QUESTS.pages.goal, words: QUESTS.words.goal, reviews: QUESTS.reviews.goal } as const;
-export const XP = { page: 1, word: 2, review: 1, book: 10, day: 20, lesson: 15, grammar: 1, node: 10, toefl: 8 } as const;
+export const XP = { page: 1, word: 2, review: 1, book: 10, day: 20, lesson: 15, grammar: 1, node: 10, toefl: 8, bonus: 10, chest: 15 } as const;
+/** bir dersten (günlük ders, kelime seti) kazanılabilecek en fazla XP */
+export const MAX_LESSON_XP = 60;
 
 export type DayStats = {
   date: string;
@@ -27,6 +30,14 @@ export type DayStats = {
   toefl: number;
   /** haritada tamamlanan durak */
   path: number;
+  /** bitirilen günlük ders (gün bunun bitmesiyle tamamlanır) */
+  daily: number;
+  /** bugün öğrenilen yeni kelime (Kelime Kulesi) */
+  learned: number;
+  /** bugün sesli söylenen cümle */
+  spoken: number;
+  /** ek görevlerin hepsi bitti, ödül verildi */
+  bonus: boolean;
   /** bugünün görevleri (gün başında seçilir) */
   quests: QuestKey[];
   completed: boolean;
@@ -40,6 +51,12 @@ export type Settings = {
   minute: number;
   /** gramer günü: 0 Pazar … 6 Cumartesi */
   grammarDay: number;
+  /** günlük derste öğretilecek yeni kelime sayısı */
+  newPerDay: number;
+  /** oyun ve bulmacaların kelime seviyesi (null: kendi seviyem) */
+  gameLevel: Level | null;
+  /** konuşma alıştırmaları kapalı (mikrofon kullanmadan) */
+  speakOff: boolean;
 };
 
 /** Bir oyundan kazanılabilecek en fazla XP (puan kasılmasın) */
@@ -64,10 +81,22 @@ export type AppState = {
   path: Record<string, number>;
   /** günlük oyunların son oynandığı gün */
   daily: Record<string, string>;
+  /** Kelime Kulesi: kelime → ilerleme */
+  vocab: Record<string, VocabProgress>;
+  /** günlük dersin açılışta en son gösterildiği gün */
+  dailyShown: string | null;
   settings: Settings;
 };
 
-export const DEFAULT_SETTINGS: Settings = { reminder: false, hour: 20, minute: 0, grammarDay: 6 };
+export const DEFAULT_SETTINGS: Settings = {
+  reminder: false,
+  hour: 20,
+  minute: 0,
+  grammarDay: 6,
+  newPerDay: 5,
+  gameLevel: null,
+  speakOff: false,
+};
 
 export function dateKey(d = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -92,6 +121,10 @@ function emptyDay(s?: Pick<AppState, 'settings' | 'words' | 'grammar'>): DayStat
     lessons: 0,
     toefl: 0,
     path: 0,
+    daily: 0,
+    learned: 0,
+    spoken: 0,
+    bonus: false,
     quests: pickQuests({
       date,
       grammarDay: s?.settings.grammarDay ?? DEFAULT_SETTINGS.grammarDay,
@@ -119,6 +152,8 @@ function initialState(): AppState {
     grammar: {},
     path: {},
     daily: {},
+    vocab: {},
+    dailyShown: null,
     settings: DEFAULT_SETTINGS,
   };
 }
@@ -135,16 +170,23 @@ export function questProgress(t: DayStats): { key: QuestKey; value: number; goal
   });
 }
 
-/** Bütün görevler bittiyse günü tamamla, seriyi ve XP'yi güncelle. */
+/**
+ * Günlük ders bittiyse günü tamamla (seri ve XP). Ek görevlerin hepsi bitince
+ * de küçük bir ödül verilir.
+ */
 function checkDay(s: AppState): AppState {
+  let out = s;
   const t = s.today;
-  if (t.completed || !questProgress(t).every((q) => q.done)) return s;
+  if (!t.bonus && t.quests.length && questProgress(t).every((q) => q.done)) {
+    out = { ...out, today: { ...out.today, bonus: true }, xp: out.xp + XP.bonus };
+  }
+  if (t.completed || t.daily < 1) return out;
   const today = dateKey();
   const streak = s.lastCompleteDate === yesterdayKey() ? s.streak + 1 : s.lastCompleteDate === today ? s.streak : 1;
   return {
-    ...s,
-    today: { ...t, completed: true },
-    xp: s.xp + XP.day,
+    ...out,
+    today: { ...out.today, completed: true },
+    xp: out.xp + XP.day,
     streak,
     bestStreak: Math.max(s.bestStreak, streak),
     lastCompleteDate: today,
@@ -165,12 +207,23 @@ function migrate(saved: AppState): AppState {
     grammar: saved.grammar ?? {},
     path: saved.path ?? {},
     daily: saved.daily ?? {},
+    vocab: saved.vocab ?? {},
+    dailyShown: saved.dailyShown ?? null,
     settings: { ...DEFAULT_SETTINGS, ...saved.settings },
   };
   if (s.today.date !== dateKey()) return { ...s, today: emptyDay(s) };
   const fresh = emptyDay(s);
   // eski kayıtta bugünün görev listesi yoksa eski üç görev geçerli olsun
-  return { ...s, today: { ...fresh, ...saved.today, quests: saved.today.quests ?? ['pages', 'words', 'reviews'] } };
+  return {
+    ...s,
+    today: {
+      ...fresh,
+      ...saved.today,
+      quests: saved.today.quests ?? ['pages', 'words', 'reviews'],
+      // eski sürümde bugün tamamlandıysa ek görev ödülü de alınmış sayılır
+      bonus: saved.today.bonus ?? saved.today.completed,
+    },
+  };
 }
 
 type Actions = {
@@ -192,6 +245,14 @@ type Actions = {
   /** TOEFL alıştırması bitti (score: 0–100) */
   recordToefl: (task: string, score: number) => void;
   setSettings: (patch: Partial<Settings>) => void;
+  /** Kelime Kulesi: bir kelimenin cevabı */
+  vocabAnswer: (word: string, outcome: VocabOutcome) => void;
+  /** bir ders/oturum bitti: XP ver; daily ise günün dersi sayılır */
+  finishSession: (xp: number, opts?: { daily?: boolean; spoken?: number }) => void;
+  /** haritada bir sandık açıldı */
+  openChest: (nodeId: string) => void;
+  /** günlük ders açılışta gösterildi */
+  markDailyShown: () => void;
   resetAll: () => void;
 };
 
@@ -351,6 +412,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             patch.grammarDay !== undefined && !s.today.completed ? { ...s.today, quests: emptyDay({ ...s, settings }).quests } : s.today;
           return { ...s, settings, today };
         }),
+      vocabAnswer: (word, outcome) =>
+        update((s) => {
+          const prev = s.vocab[word];
+          // ilk kez görülen kelime bugünün "öğrenilen" sayacına girer
+          const fresh = !prev;
+          return {
+            ...s,
+            vocab: { ...s.vocab, [word]: nextProgress(prev, outcome) },
+            today: {
+              ...s.today,
+              learned: s.today.learned + (fresh && (outcome === 'known' || outcome === 'learned') ? 1 : 0),
+            },
+          };
+        }),
+      finishSession: (xp, opts) =>
+        update((s) => ({
+          ...s,
+          xp: s.xp + Math.max(0, Math.min(MAX_LESSON_XP, Math.round(xp))),
+          today: {
+            ...s.today,
+            daily: s.today.daily + (opts?.daily ? 1 : 0),
+            spoken: s.today.spoken + (opts?.spoken ?? 0),
+            // Yol'daki (kelime seti, gramer dersi, kontrol) her ders haritada bir adım sayılır
+            path: s.today.path + (opts?.daily ? 0 : 1),
+          },
+        })),
+      openChest: (nodeId) =>
+        update((s) =>
+          s.path[nodeId] ? s : { ...s, path: { ...s.path, [nodeId]: Date.now() }, xp: s.xp + XP.chest },
+        ),
+      markDailyShown: () => update((s) => ({ ...s, dailyShown: s.today.date })),
       resetAll: () => setState(initialState()),
     }),
     [update],

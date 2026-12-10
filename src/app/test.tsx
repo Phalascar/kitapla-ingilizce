@@ -67,7 +67,8 @@ export default function PlacementTest() {
           <LevelBadge level={result} large />
           <Body style={{ textAlign: 'center' }}>{LEVEL_TEXT[result]}</Body>
         </Card>
-        <Button label="Kitapları göster" onPress={() => router.replace('/library')} />
+        <Button label="İlk dersime başla 🚀" variant="success" onPress={() => router.replace('/daily')} />
+        <Button label="Kitapları göster" variant="secondary" onPress={() => router.replace('/library')} />
         <Button label="Ana sayfaya dön" variant="ghost" onPress={() => router.replace('/')} />
       </Screen>
     );

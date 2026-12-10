@@ -1,19 +1,19 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CoverArt } from '@/components/book-cover';
-import { Body, Button, Card, LevelBadge, ProgressBar, Row, Screen, SectionTitle, Title } from '@/components/ui';
-import { BOOKS, getBook, GLOSSARY, LEVELS, type Book } from '@/lib/data';
+import { Body, Button, Card, LevelBadge, Mascot, Pill, ProgressBar, Row, Screen, SectionTitle } from '@/components/ui';
+import { useTheme } from '@/hooks/use-theme';
+import { BOOKS, getBook, type Book } from '@/lib/data';
 import { useDictEntry } from '@/lib/dictionary';
-import { LESSONS, lessonExamples } from '@/lib/grammar';
-import { currentNode, NODE_ICON, openNode, PATH_WORDS, shortTr } from '@/lib/path';
-import { isGrammarDay, QUESTS, type QuestKey } from '@/lib/quests';
+import { nextLesson } from '@/lib/grammar';
+import { QUESTS, type QuestKey } from '@/lib/quests';
 import { pickForDay } from '@/lib/seed';
 import { speak } from '@/lib/speech';
-import { isDue } from '@/lib/srs';
-import { currentStreak, questProgress, XP, useStore } from '@/lib/store';
-import { useTheme } from '@/hooks/use-theme';
-import { ROUTES } from '@/lib/routes';
+import { currentStreak, questProgress, useStore, XP } from '@/lib/store';
+import { dueCount, TIER_WORDS, TIERS, tierForLevel, tierStats } from '@/lib/vocab';
 
 function Quest({ k, value, goal }: { k: QuestKey; value: number; goal: number }) {
   const theme = useTheme();
@@ -25,11 +25,11 @@ function Quest({ k, value, goal }: { k: QuestKey; value: number; goal: number })
       <View style={{ flex: 1, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={[styles.questLabel, { color: theme.text }]}>{info.label}</Text>
-          <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
-            {Math.min(value, goal)}/{goal} ›
+          <Text style={{ color: theme.textSecondary, fontWeight: '800' }}>
+            {Math.min(value, goal)}/{goal}
           </Text>
         </Row>
-        <ProgressBar value={value / goal} color={done ? theme.success : undefined} />
+        <ProgressBar value={value / goal} color={done ? theme.success : theme.gold} />
       </View>
     </Pressable>
   );
@@ -37,147 +37,165 @@ function Quest({ k, value, goal }: { k: QuestKey; value: number; goal: number })
 
 function WordOfTheDay({ date }: { date: string }) {
   const theme = useTheme();
-  const { state, addWord } = useStore();
-  // kullanıcının seviyesinin bir üstünden, her gün başka bir kelime
-  const lvlIdx = Math.min(LEVELS.indexOf(state.level ?? 'A1') + 1, 4);
-  const list = (PATH_WORDS[LEVELS[lvlIdx]] ?? []).slice(40, 400);
-  const word = pickForDay(list, date, 'wotd') ?? 'curious';
-  const { entry } = useDictEntry(word);
-  const meaning = GLOSSARY[word] ?? '';
-  const inDeck = !!state.words[word];
+  const { state } = useStore();
+  // kullanıcının katının bir üstünden, her gün başka bir kelime
+  const tierIdx = Math.min(TIERS.findIndex((t) => t.id === tierForLevel(state.level)) + 1, TIERS.length - 1);
+  const list = TIER_WORDS[TIERS[tierIdx].id].slice(0, 600);
+  const word = pickForDay(list, date, 'wotd') ?? list[0];
+  const { entry } = useDictEntry(word.w);
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <SectionTitle>🌟 Günün kelimesi</SectionTitle>
-        <LevelBadge level={entry?.l ?? LEVELS[lvlIdx]} />
+        <LevelBadge level={word.lvl} />
       </Row>
-      <Pressable onPress={() => speak(word)} hitSlop={6}>
-        <Text style={[styles.wotd, { color: theme.text }]}>🔊 {word}</Text>
+      <Pressable onPress={() => speak(word.w)} hitSlop={6}>
+        <Text style={[styles.wotd, { color: theme.text }]}>🔊 {word.w}</Text>
         {entry?.i ? <Text style={{ color: theme.textSecondary, fontSize: 15 }}>/{entry.i}/</Text> : null}
       </Pressable>
-      <Body>{shortTr(meaning) || meaning}</Body>
-      {entry?.x?.[0] ? <Body muted>“{entry.x[0]}”</Body> : null}
-      <Row style={{ gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Button label="Ayrıntılar" variant="secondary" onPress={() => router.push({ pathname: '/word/[w]', params: { w: word } })} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button label={inDeck ? 'Defterde ✓' : '➕ Deftere ekle'} disabled={inDeck} onPress={() => addWord(word, meaning)} />
-        </View>
-      </Row>
+      <Text style={{ color: theme.tint, fontSize: 18, fontWeight: '800' }}>{word.more}</Text>
+      {word.ex ? (
+        <Pressable onPress={() => speak(word.ex)}>
+          <Body muted>“{word.ex}”</Body>
+        </Pressable>
+      ) : null}
+      <Button label="Ayrıntılar" variant="secondary" onPress={() => router.push({ pathname: '/word/[w]', params: { w: word.w } })} />
     </Card>
   );
 }
 
 export default function TodayScreen() {
   const theme = useTheme();
-  const { state } = useStore();
+  const { state, markDailyShown } = useStore();
   const streak = currentStreak(state);
   const t = state.today;
   const quests = questProgress(t);
-  const dueCount = Object.values(state.words).filter((c) => isDue(c)).length;
-  const node = currentNode(state);
-  const gDay = isGrammarDay(state.settings.grammarDay);
+  const due = dueCount(state.vocab);
+  const tier = TIERS.find((x) => x.id === tierForLevel(state.level)) ?? TIERS[0];
+  const ts = tierStats(tier.id, state.vocab);
+  const lesson = nextLesson(state.grammar, state.level);
+
+  // Duolingo gibi: günün ilk açılışında ders doğrudan karşına çıkar
+  const autoOpen = state.testDone && !t.completed && state.dailyShown !== t.date;
+  useEffect(() => {
+    if (!autoOpen) return;
+    markDailyShown();
+    router.push('/daily');
+  }, [autoOpen, markDailyShown]);
 
   const lastBook = state.lastBookId ? getBook(state.lastBookId) : undefined;
   const lastProgress = lastBook ? state.books[lastBook.id] : undefined;
   const continueBook = lastBook && lastProgress && !lastProgress.finished ? lastBook : undefined;
   const suggestion: Book | undefined =
-    continueBook ??
-    // önce resimli klasikler (BOOKS listesinin başında), sonra kısa hikâyeler
-    BOOKS.find((b) => b.lvl === (state.level ?? 'A1') && !state.books[b.id]?.finished && b.id !== lastBook?.id);
-
-  // öğrenilmiş bir gramer konusundan kitaplarda geçen bir örnek
-  const learned = LESSONS.filter((l) => state.grammar[l.id]?.done && lessonExamples(l.id).length);
-  const reminderLesson = pickForDay(learned, t.date, 'gram');
-  const reminderEx = reminderLesson ? pickForDay(lessonExamples(reminderLesson.id), t.date, 'ex') : undefined;
-
+    continueBook ?? BOOKS.find((b) => b.lvl === (state.level ?? 'A1') && !state.books[b.id]?.finished && b.id !== lastBook?.id);
   const openBook = (id: string) => router.push({ pathname: '/book/[id]', params: { id } });
+
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'Günaydın' : hour < 18 ? 'Merhaba' : 'İyi akşamlar';
 
   return (
     <Screen>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Title sub={gDay ? 'Bugün gramer günü! ✍️' : 'Bugün de biraz İngilizce okuyalım.'}>Merhaba! 👋</Title>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row style={{ gap: 8 }}>
+          <Pill icon="🔥" label={streak} color={streak ? theme.fire : theme.textSecondary} />
+          <Pill icon="⭐" label={state.xp} color={theme.gold} />
+          {state.level ? <LevelBadge level={state.level} large /> : null}
+        </Row>
         <Pressable
           onPress={() => router.push('/profile')}
           accessibilityRole="button"
           accessibilityLabel="Profil ve ayarlar"
-          style={({ pressed }) => [styles.profileBtn, { backgroundColor: theme.backgroundElement }, pressed && { opacity: 0.6 }]}>
+          style={({ pressed }) => [styles.profileBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && { opacity: 0.6 }]}>
           <Text style={{ fontSize: 22 }}>👤</Text>
         </Pressable>
       </Row>
 
-      <Row style={{ gap: 12 }}>
-        <Card style={styles.stat}>
-          <Text style={[styles.statBig, { color: theme.text }]}>🔥 {streak}</Text>
-          <Body muted style={styles.statLabel}>günlük seri</Body>
-        </Card>
-        <Card style={styles.stat}>
-          <Text style={[styles.statBig, { color: theme.text }]}>⭐ {state.xp}</Text>
-          <Body muted style={styles.statLabel}>toplam XP</Body>
-        </Card>
-        <Card style={styles.stat}>
-          <View style={{ height: 34, justifyContent: 'center' }}>
-            {state.level ? (
-              <LevelBadge level={state.level} large />
-            ) : (
-              <Text style={[styles.statBig, { color: theme.text }]}>?</Text>
-            )}
-          </View>
-          <Body muted style={styles.statLabel}>seviye</Body>
-        </Card>
-      </Row>
+      <Animated.View entering={FadeInDown.duration(350)}>
+        <Mascot
+          text={
+            t.completed
+              ? `${hello}! Bugünkü dersi bitirdin, ${streak} günlük serin güvende. 🔥`
+              : `${hello}! Günün dersi hazır: yeni kelimeler, cümle kurma ve biraz konuşma.`
+          }
+        />
+      </Animated.View>
 
-      {!state.testDone && (
+      {!state.testDone ? (
         <Card style={{ backgroundColor: theme.tintSoft, borderColor: theme.tint }}>
-          <SectionTitle>Seviyeni bulalım 🎯</SectionTitle>
-          <Body>3 dakikalık kısa bir kelime testiyle sana uygun kitaplardan başlayalım.</Body>
+          <SectionTitle>Önce seviyeni bulalım 🎯</SectionTitle>
+          <Body>3 dakikalık kısa bir kelime testiyle sana uygun kelimelerden ve kitaplardan başlayalım.</Body>
           <Button label="Teste başla" onPress={() => router.push('/test')} />
         </Card>
-      )}
+      ) : null}
 
-      <SectionTitle>Bugünün görevleri</SectionTitle>
-      <Card>
-        {quests.map((q) => (
-          <Quest key={q.key} k={q.key} value={q.value} goal={q.goal} />
-        ))}
-        {t.completed ? (
-          <View style={[styles.done, { backgroundColor: theme.successSoft }]}>
-            <Text style={[styles.doneText, { color: theme.success }]}>Bugünü tamamladın! 🎉 +{XP.day} XP</Text>
-          </View>
-        ) : (
-          <Body muted>Hepsini bitirince serin bir gün uzar. Göreve dokununca ilgili yere gidersin.</Body>
-        )}
-      </Card>
+      <Animated.View entering={FadeInDown.delay(100).duration(350)}>
+        <Card
+          style={[styles.hero, { backgroundColor: t.completed ? theme.successDark : theme.hero, borderColor: t.completed ? '#0E6B46' : theme.heroDark }]}>
+          <Text style={styles.heroTitle}>{t.completed ? 'Günün dersi tamam! 🎉' : 'Günün dersi ☀️'}</Text>
+          <Text style={styles.heroSub}>
+            {t.completed
+              ? 'İstersen bir ders daha yap ya da haritada ilerle.'
+              : `${state.settings.newPerDay} yeni kelime · cümle kurma · dinleme · konuşma · +${XP.day} XP`}
+          </Text>
+          <Button label={t.completed ? 'Bir ders daha' : 'Derse başla!'} variant="gold" onPress={() => router.push('/daily')} />
+        </Card>
+      </Animated.View>
 
-      {node ? (
-        <Card onPress={() => openNode(node)}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <SectionTitle>🗺️ Haritada sıradaki durak</SectionTitle>
-            <LevelBadge level={node.lvl} />
-          </Row>
+      <Animated.View entering={FadeInDown.delay(200).duration(350)}>
+        <Row style={{ gap: 12, alignItems: 'stretch' }}>
+          <Card style={styles.lane} onPress={() => router.navigate({ pathname: '/study', params: { lane: 'vocab' } })}>
+            <Text style={{ fontSize: 30 }}>{tier.emoji}</Text>
+            <Text style={[styles.laneTitle, { color: theme.text }]}>Kelime Yolu</Text>
+            <Text style={{ color: theme.textSecondary, fontWeight: '700', fontSize: 13 }}>
+              {tier.id} · {tier.name}
+            </Text>
+            <ProgressBar value={ts.seen / ts.total} color={tier.color} />
+            <Text style={{ color: theme.textSecondary, fontWeight: '800', fontSize: 13 }}>
+              {ts.seen}/{ts.total} kelime
+            </Text>
+          </Card>
+          <Card style={styles.lane} onPress={() => router.navigate({ pathname: '/study', params: { lane: 'grammar' } })}>
+            <Text style={{ fontSize: 30 }}>✍️</Text>
+            <Text style={[styles.laneTitle, { color: theme.text }]}>Gramer Yolu</Text>
+            <Text style={{ color: theme.textSecondary, fontWeight: '700', fontSize: 13 }} numberOfLines={2}>
+              {lesson ? `Sıradaki: ${lesson.title}` : 'Hepsi bitti! 🏆'}
+            </Text>
+            <Text style={{ color: theme.tint, fontWeight: '900', marginTop: 'auto' }}>Haritayı aç ›</Text>
+          </Card>
+        </Row>
+      </Animated.View>
+
+      {due > 0 ? (
+        <Card style={{ borderColor: theme.warning }} onPress={() => router.push({ pathname: '/vocab/[tier]', params: { tier: tier.id, review: '1' } })}>
           <Row style={{ gap: 12 }}>
-            <View style={[styles.nodeDot, { borderColor: theme.tint, backgroundColor: theme.tintSoft }]}>
-              <Text style={{ fontSize: 26 }}>{NODE_ICON[node.kind]}</Text>
-            </View>
-            <Text style={{ color: theme.text, fontSize: 18, fontWeight: '800', flex: 1 }}>{node.title}</Text>
-          </Row>
-          <Row style={{ gap: 10 }}>
+            <Text style={{ fontSize: 30 }}>🔁</Text>
             <View style={{ flex: 1 }}>
-              <Button label="Devam et" onPress={() => openNode(node)} />
+              <Text style={[styles.laneTitle, { color: theme.text }]}>{due} kelime tekrar bekliyor</Text>
+              <Body muted>Unutmadan önce kısa bir tekrar yapalım.</Body>
             </View>
-            <View style={{ flex: 1 }}>
-              <Button label="Haritayı aç" variant="secondary" onPress={() => router.push(ROUTES.path)} />
-            </View>
+            <Text style={{ color: theme.tint, fontWeight: '900' }}>Başla ›</Text>
           </Row>
         </Card>
       ) : null}
 
+      <Row style={{ justifyContent: 'space-between' }}>
+        <SectionTitle>🎯 Ek görevler</SectionTitle>
+        <Text style={{ color: t.bonus ? theme.success : theme.textSecondary, fontWeight: '900' }}>
+          {t.bonus ? '🎁 Alındı' : `🎁 +${XP.bonus} XP`}
+        </Text>
+      </Row>
+      <Card>
+        {quests.map((q) => (
+          <Quest key={q.key} k={q.key} value={q.value} goal={q.goal} />
+        ))}
+        <Body muted>Hepsini bitirince ödül sandığı açılır. Göreve dokununca ilgili yere gidersin.</Body>
+      </Card>
+
       <WordOfTheDay date={t.date} />
 
-      {suggestion && (
+      {suggestion ? (
         <>
-          <SectionTitle>{continueBook ? 'Okumaya devam et' : 'Sana önerilen kitap'}</SectionTitle>
+          <SectionTitle>{continueBook ? '📖 Okumaya devam et' : '📖 Sana önerilen kitap'}</SectionTitle>
           <Card onPress={() => openBook(suggestion.id)}>
             <Row style={{ alignItems: 'flex-start', gap: 14 }}>
               {suggestion.cover ? <CoverArt book={suggestion} width={84} height={110} /> : null}
@@ -189,78 +207,38 @@ export default function TodayScreen() {
                   <LevelBadge level={suggestion.lvl} />
                 </Row>
                 {suggestion.by ? <Body muted>{suggestion.by}</Body> : null}
+                {continueBook && lastProgress ? (
+                  <>
+                    <Body muted>
+                      Sayfa {lastProgress.page + 1} / {suggestion.p}
+                    </Body>
+                    <ProgressBar value={(lastProgress.page + 1) / (suggestion.p ?? 1)} />
+                  </>
+                ) : (
+                  <Body muted>
+                    {suggestion.p} sayfa · {suggestion.w} kelime
+                  </Body>
+                )}
               </View>
             </Row>
-            {continueBook && lastProgress ? (
-              <>
-                <Body muted>
-                  Sayfa {lastProgress.page + 1} / {suggestion.p}
-                </Body>
-                <ProgressBar value={(lastProgress.page + 1) / (suggestion.p ?? 1)} />
-              </>
-            ) : (
-              <Body muted>
-                {suggestion.p} sayfa · {suggestion.w} kelime
-              </Body>
-            )}
-            <Button label={continueBook ? 'Devam et' : 'Okumaya başla'} onPress={() => openBook(suggestion.id)} />
+            <Button label={continueBook ? 'Devam et' : 'Okumaya başla'} variant="secondary" onPress={() => openBook(suggestion.id)} />
           </Card>
         </>
-      )}
-
-      {reminderLesson && reminderEx ? (
-        <Card>
-          <SectionTitle>✍️ Kitaplardan gramer hatırlatması</SectionTitle>
-          <Pressable onPress={() => speak(reminderEx.s)}>
-            <Text style={[styles.quote, { color: theme.text, borderLeftColor: theme.success }]}>🔊 {reminderEx.s}</Text>
-          </Pressable>
-          <Body muted>
-            “{getBook(reminderEx.b)?.t ?? 'Kütüphane'}” kitabından. Bu cümlede öğrendiğin konu var: {reminderLesson.title} (
-            {reminderLesson.en}).
-          </Body>
-          <Button
-            label="Konuyu hatırla"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/grammar/[id]', params: { id: reminderLesson.id } })}
-          />
-        </Card>
       ) : null}
-
-      <SectionTitle>Kelime tekrarı</SectionTitle>
-      <Card>
-        {Object.keys(state.words).length === 0 ? (
-          <Body muted>Kitap okurken bilmediğin kelimelere dokun ve defterine ekle. Burada tekrar edeceğiz.</Body>
-        ) : (
-          <>
-            <Body>
-              {dueCount > 0
-                ? `${dueCount} kelime tekrar zamanı geldi.`
-                : 'Şu an tekrar zamanı gelen kelime yok. İstersen pratik yapabilirsin.'}
-            </Body>
-            <Button
-              label={dueCount > 0 ? `Tekrar et (${dueCount})` : 'Pratik yap'}
-              variant={dueCount > 0 ? 'primary' : 'secondary'}
-              onPress={() => router.push('/review')}
-            />
-          </>
-        )}
-      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14 },
-  statBig: { fontSize: 24, fontWeight: '800' },
-  statLabel: { fontSize: 13, textAlign: 'center' },
+  profileBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  hero: { gap: 10, paddingVertical: 20 },
+  heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900' },
+  heroSub: { color: '#FFFFFFDD', fontSize: 15, fontWeight: '700', lineHeight: 21 },
+  lane: { flex: 1, gap: 6 },
+  laneTitle: { fontSize: 17, fontWeight: '900' },
   quest: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   questIcon: { fontSize: 24, width: 32, textAlign: 'center' },
-  questLabel: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  done: { borderRadius: 12, padding: 12, alignItems: 'center' },
-  doneText: { fontWeight: '800', fontSize: 16 },
-  bookTitle: { fontSize: 18, fontWeight: '700', flex: 1 },
-  profileBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  nodeDot: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  wotd: { fontSize: 28, fontWeight: '900' },
-  quote: { fontSize: 17, lineHeight: 25, fontWeight: '600', borderLeftWidth: 3, paddingLeft: 10 },
+  questLabel: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  bookTitle: { fontSize: 18, fontWeight: '800', flex: 1 },
+  wotd: { fontSize: 30, fontWeight: '900' },
 });

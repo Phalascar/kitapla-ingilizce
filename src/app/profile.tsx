@@ -103,8 +103,23 @@ export default function ProfileScreen() {
       </Card>
 
       <Card>
+        <SectionTitle>☀️ Günün dersi</SectionTitle>
+        <Body muted>Her derste kaç yeni kelime öğrenmek istersin?</Body>
+        <View style={styles.chips}>
+          {[3, 5, 8, 10].map((n) => (
+            <Chip key={n} label={`${n} kelime`} active={s.newPerDay === n} onPress={() => setSettings({ newPerDay: n })} />
+          ))}
+        </View>
+        <Body muted>Konuşma alıştırmaları mikrofonla söylediğin cümleyi kontrol eder. Sessiz bir yerde değilsen kapatabilirsin.</Body>
+        <View style={styles.chips}>
+          <Chip label="🗣️ Konuşma açık" active={!s.speakOff} onPress={() => setSettings({ speakOff: false })} />
+          <Chip label="🔇 Konuşma kapalı" active={s.speakOff} onPress={() => setSettings({ speakOff: true })} />
+        </View>
+      </Card>
+
+      <Card>
         <SectionTitle>✍️ Gramer günü</SectionTitle>
-        <Body muted>Haftanın bu gününde yeni bir gramer konusu öğrenirsin; diğer günlerde öğrendiklerini kısa sorularla hatırlatırız.</Body>
+        <Body muted>Bu gün ek görevlerde yeni bir gramer dersi bitirmen istenir; diğer günlerde öğrendiklerini kısa sorularla hatırlatırız.</Body>
         <View style={styles.chips}>
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
             <Chip key={d} label={WEEKDAYS[d]} active={s.grammarDay === d} onPress={() => setSettings({ grammarDay: d })} />
@@ -118,9 +133,10 @@ export default function ProfileScreen() {
         <StatRow label="Günlük seri" value={`🔥 ${currentStreak(state)} gün`} />
         <StatRow label="En uzun seri" value={`${state.bestStreak} gün`} />
         <StatRow label="Bitirilen kitap" value={finished} />
+        <StatRow label="Kelime Kulesi’nde öğrenilen" value={Object.keys(state.vocab).length} />
         <StatRow label="Defterdeki kelime" value={Object.keys(state.words).length} />
         <StatRow label="Gramer dersi" value={`${LESSONS.filter((l) => state.grammar[l.id]?.done).length}/${LESSONS.length}`} />
-        <StatRow label="Harita durağı" value={`${ALL_NODES.filter((n) => isNodeDone(n, state)).length}/${ALL_NODES.length}`} />
+        <StatRow label="Gramer Yolu durağı" value={`${ALL_NODES.filter((n) => isNodeDone(n, state)).length}/${ALL_NODES.length}`} />
       </Card>
 
       <Card>

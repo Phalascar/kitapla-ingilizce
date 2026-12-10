@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { GameResult, GameScreen, LetterKeyboard, ScorePill, useHardwareKeys, type KeyState } from '@/components/game-ui';
 import { Body, Button, Card, Row } from '@/components/ui';
 import type { Level } from '@/lib/data';
-import { pickWords, wordPool, type PoolWord } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, type PoolWord, wordPool } from '@/lib/games/pool';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import type { Card as SrsCard } from '@/lib/srs';
@@ -21,7 +21,7 @@ function pick(level: Level | null, deck: Record<string, SrsCard>): PoolWord[] {
 export function HangmanGame() {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [words, setWords] = useState(() => pick(state.level, state.words));
+  const [words, setWords] = useState(() => pick(playLevel(state), playDeck(state)));
   const [index, setIndex] = useState(0);
   const [letters, setLetters] = useState<string[]>([]);
   // ipucu ile açılan harflerin götürdüğü canlar
@@ -74,7 +74,7 @@ export function HangmanGame() {
   };
 
   const restart = () => {
-    setWords(pick(state.level, state.words));
+    setWords(pick(playLevel(state), playDeck(state)));
     setIndex(0);
     setLetters([]);
     setPenalty(0);

@@ -70,7 +70,7 @@ export function QuizRunner({
   );
 }
 
-function QuestionView({ q, answered, onAnswer }: { q: Question; answered: boolean | null; onAnswer: (v: string | number) => void }) {
+export function QuestionView({ q, answered, onAnswer }: { q: Question; answered: boolean | null; onAnswer: (v: string | number) => void }) {
   if (q.k === 'mc') return <McView q={q} answered={answered} onAnswer={onAnswer} />;
   if (q.k === 'fill') return <FillView q={q} answered={answered} onAnswer={onAnswer} />;
   return <OrderView q={q} answered={answered} onAnswer={onAnswer} />;
@@ -110,7 +110,7 @@ function McView({
         {q.o.map((opt, i) => {
           const isAnswer = i === q.a;
           const show = answered !== null;
-          const bg = show && isAnswer ? theme.successSoft : show && picked === i ? 'rgba(214,69,69,0.14)' : theme.background;
+          const bg = show && isAnswer ? theme.successSoft : show && picked === i ? theme.dangerSoft : theme.backgroundElement;
           const border = show && isAnswer ? theme.success : show && picked === i ? theme.danger : theme.border;
           return (
             <Pressable
@@ -121,6 +121,7 @@ function McView({
                 onAnswer(i);
               }}
               accessibilityRole="button"
+              accessibilityLabel={opt}
               style={({ pressed }) => [styles.option, { backgroundColor: bg, borderColor: border }, pressed && { opacity: 0.7 }]}>
               <Text style={[styles.optionText, { color: theme.text }]}>{opt}</Text>
             </Pressable>
@@ -177,6 +178,7 @@ function OrderView({
   answered: boolean | null;
   onAnswer: (v: string) => void;
 }) {
+  // çeviri sorusu: Türkçe cümle başlıkta, kelimeler altta (Duolingo tarzı)
   const theme = useTheme();
   // her kelimenin kendi sırası (aynı kelime iki kez geçebilir)
   const [pool] = useState(() => shuffle(q.w.map((w, i) => ({ w, i }))));
@@ -185,8 +187,8 @@ function OrderView({
   const done = answered !== null;
   return (
     <Card>
-      <Text style={[styles.prompt, { color: theme.text }]}>Kelimeleri doğru sıraya koy</Text>
-      {q.tr ? <Body muted>“{q.tr}”</Body> : null}
+      <Text style={[styles.prompt, { color: theme.text }]}>{q.tr ? 'Bu cümleyi İngilizce kur' : 'Kelimeleri doğru sıraya koy'}</Text>
+      {q.tr ? <Text style={[styles.trPrompt, { color: theme.text, borderColor: theme.border }]}>💬 {q.tr}</Text> : null}
       <View style={[styles.answerRow, { borderColor: done ? (answered ? theme.success : theme.danger) : theme.border }]}>
         {chosen.length === 0 ? <Body muted>Aşağıdaki kelimelere sırayla dokun</Body> : null}
         {chosen.map((i) => (
@@ -194,6 +196,8 @@ function OrderView({
             key={i}
             disabled={done}
             onPress={() => setChosen(chosen.filter((x) => x !== i))}
+            accessibilityRole="button"
+            accessibilityLabel={`${q.w[i]} (geri al)`}
             style={[styles.chip, { backgroundColor: theme.tintSoft, borderColor: theme.tint }]}>
             <Text style={[styles.chipText, { color: theme.text }]}>{q.w[i]}</Text>
           </Pressable>
@@ -210,9 +214,11 @@ function OrderView({
               key={i}
               disabled={done}
               onPress={() => setChosen([...chosen, i])}
+              accessibilityRole="button"
+              accessibilityLabel={w}
               style={({ pressed }) => [
                 styles.chip,
-                { backgroundColor: theme.background, borderColor: theme.border },
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
                 pressed && { opacity: 0.6 },
               ]}>
               <Text style={[styles.chipText, { color: theme.text }]}>{w}</Text>
@@ -252,7 +258,8 @@ function Feedback({ q, ok, onNext, last }: { q: Question; ok: boolean; onNext: (
 
 const styles = StyleSheet.create({
   prompt: { fontSize: 19, fontWeight: '700', lineHeight: 28 },
-  option: { borderWidth: 1.5, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  option: { borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingVertical: 13, paddingHorizontal: 16 },
+  trPrompt: { fontSize: 18, fontWeight: '700', borderWidth: 2, borderRadius: 16, padding: 12, lineHeight: 25 },
   optionText: { fontSize: 17, fontWeight: '600' },
   input: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18 },
   answerRow: {
@@ -267,7 +274,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1.5, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
+  chip: { borderWidth: 2, borderBottomWidth: 4, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 },
   chipGhost: { borderStyle: 'dashed' },
   chipText: { fontSize: 17, fontWeight: '700' },
   feedback: { borderRadius: 16, padding: 16, gap: 8 },

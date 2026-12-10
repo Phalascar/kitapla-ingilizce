@@ -60,13 +60,13 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   const base = [styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && styles.cardPressed]}>
       {children}
     </Pressable>
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'gold';
 
 export function Button({
   label,
@@ -86,10 +86,19 @@ export function Button({
   const theme = useTheme();
   const bg: Record<ButtonVariant, string> = {
     primary: theme.tint,
-    secondary: theme.tintSoft,
+    secondary: theme.backgroundElement,
     ghost: 'transparent',
     success: theme.success,
     danger: theme.danger,
+    gold: theme.gold,
+  };
+  const edge: Record<ButtonVariant, string> = {
+    primary: theme.tintDark,
+    secondary: theme.border,
+    ghost: 'transparent',
+    success: theme.successDark,
+    danger: '#C9284A',
+    gold: '#D99600',
   };
   const fg: Record<ButtonVariant, string> = {
     primary: theme.onTint,
@@ -97,16 +106,26 @@ export function Button({
     ghost: theme.tint,
     success: theme.onTint,
     danger: '#FFFFFF',
+    gold: '#3A2500',
   };
+  const flat = variant === 'ghost';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: bg[variant], opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        {
+          backgroundColor: bg[variant],
+          borderColor: edge[variant],
+          borderWidth: variant === 'secondary' ? 2 : 0,
+          borderBottomWidth: flat ? 0 : pressed && !disabled ? 1 : small ? 3 : 5,
+          marginTop: flat ? 0 : pressed && !disabled ? (small ? 2 : 4) : 0,
+          opacity: disabled ? 0.45 : 1,
+        },
         style,
       ]}>
       <Text style={[styles.buttonText, small && { fontSize: 14 }, { color: fg[variant] }]}>{label}</Text>
@@ -127,11 +146,14 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!active }}
       style={[
         styles.chip,
         { backgroundColor: active ? theme.tint : theme.backgroundElement, borderColor: active ? theme.tint : theme.border },
       ]}>
-      <Text style={{ color: active ? theme.onTint : theme.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: active ? theme.onTint : theme.text, fontWeight: '800', fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -144,8 +166,9 @@ export function ProgressBar({ value, color }: { value: number; color?: string })
         style={[
           styles.progressFill,
           { width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, backgroundColor: color ?? theme.tint },
-        ]}
-      />
+        ]}>
+        <View style={styles.progressShine} />
+      </View>
     </View>
   );
 }
@@ -187,6 +210,42 @@ export function WordChips({ words, onPress }: { words: { key: string; label: str
   );
 }
 
+/** Uygulamanın maskotu: kitap kurdu Kıpır. */
+export const MASCOT = '🐛';
+
+/** Maskot ve konuşma balonu */
+export function Mascot({ text, emoji = MASCOT, size = 56 }: { text?: ReactNode; emoji?: string; size?: number }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.mascotRow}>
+      <View
+        style={[
+          styles.mascot,
+          { width: size + 18, height: size + 18, borderRadius: (size + 18) / 2, backgroundColor: theme.tintSoft, borderColor: theme.tint },
+        ]}>
+        <Text style={{ fontSize: size * 0.72 }}>{emoji}</Text>
+      </View>
+      {text ? (
+        <View style={[styles.bubble, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <View style={[styles.bubbleTail, { borderRightColor: theme.border }]} />
+          {typeof text === 'string' ? <Text style={[styles.bubbleText, { color: theme.text }]}>{text}</Text> : text}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Küçük renkli sayaç hapı (🔥 3, ⭐ 120 …) */
+export function Pill({ icon, label, color }: { icon: string; label: ReactNode; color?: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.pill, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <Text style={{ fontSize: 16 }}>{icon}</Text>
+      <Text style={{ color: color ?? theme.text, fontWeight: '900', fontSize: 15 }}>{label}</Text>
+    </View>
+  );
+}
+
 /** Web'de window.confirm, mobilde Alert ile onay ister. */
 export async function confirmAsync(title: string, message: string): Promise<boolean> {
   if (Platform.OS === 'web') return window.confirm(`${title}\n\n${message}`);
@@ -208,20 +267,40 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     gap: Spacing.three,
   },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
+  title: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
   sub: { fontSize: 16, lineHeight: 22 },
-  section: { fontSize: 20, fontWeight: '700', marginTop: Spacing.two },
+  section: { fontSize: 20, fontWeight: '900', marginTop: Spacing.two },
   body: { fontSize: 16, lineHeight: 23 },
-  card: { borderRadius: 18, padding: Spacing.three, borderWidth: StyleSheet.hairlineWidth, gap: Spacing.two },
-  button: { borderRadius: 14, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  buttonSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
-  buttonText: { fontSize: 16, fontWeight: '700' },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
+  card: { borderRadius: 22, padding: Spacing.three, borderWidth: 2, borderBottomWidth: 5, gap: Spacing.two },
+  cardPressed: { borderBottomWidth: 2, marginTop: 3 },
+  button: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  buttonSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 },
+  buttonText: { fontSize: 16, fontWeight: '900', letterSpacing: 0.3 },
+  badge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'flex-start' },
   badgeLarge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1 },
-  progressTrack: { height: 10, borderRadius: 5, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 5 },
+  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 2 },
+  progressTrack: { height: 14, borderRadius: 7, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 7, justifyContent: 'flex-start', paddingTop: 3, paddingHorizontal: 6 },
+  progressShine: { height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
+  mascotRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mascot: { alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
+  bubble: { flex: 1, borderWidth: 2, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 14 },
+  bubbleTail: {
+    position: 'absolute',
+    left: -10,
+    top: '50%',
+    marginTop: -8,
+    width: 0,
+    height: 0,
+    borderTopWidth: 8,
+    borderBottomWidth: 8,
+    borderRightWidth: 10,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+  },
+  bubbleText: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wordChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
 });

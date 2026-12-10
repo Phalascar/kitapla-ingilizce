@@ -1,17 +1,15 @@
-// Öğrenme haritası: her seviye bir bölüm; bölümde kelime paketleri, gramer
-// dersleri, okuma durakları ve en sonda bir seviye sınavı var.
+// Gramer Yolu: her seviye bir bölüm; bölümde gramer dersleri, araya ödül sandıkları
+// ve en sonda bir seviye sınavı var. (Kelimeler kendi yolunda: lib/vocab.ts)
 import { router } from 'expo-router';
 
-import { BOOKS, GLOSSARY, type Book, type Level } from './data';
-import { GRAMMAR_LEVELS, type GrammarLesson } from './grammar';
+import { type Level } from './data';
+import { GRAMMAR_LEVELS, type LessonProgress } from './grammar';
 import { mc, type Question } from './quiz';
 import { seededShuffle } from './seed';
 import type { AppState } from './store';
+import type { VWord } from './vocab';
 
-export const PATH_WORDS = require('@/data/path-words.json') as Record<string, string[]>;
-export const PACK_SIZE = 8;
-
-export type NodeKind = 'words' | 'lesson' | 'read' | 'check';
+export type NodeKind = 'lesson' | 'chest' | 'check';
 
 export type PathNode = {
   id: string;
@@ -20,35 +18,20 @@ export type PathNode = {
   title: string;
   /** gramer dersi */
   lesson?: string;
-  /** okuma durağının kitabı */
-  book?: string;
-  /** kelime paketi sırası */
-  pack?: number;
 };
 
 export type PathUnit = { lvl: Level; title: string; nodes: PathNode[] };
 
-/** okuma durağı için o seviyenin kısa kitapları (yoksa klasikler) */
-function readingList(lvl: Level): Book[] {
-  const short = BOOKS.filter((b) => b.lvl === lvl && !b.cls && (b.p ?? 99) <= 16);
-  return short.length >= 3 ? short : BOOKS.filter((b) => b.lvl === lvl);
-}
+/** her kaç dersten sonra bir sandık */
+const CHEST_EVERY = 4;
 
 function buildPath(): PathUnit[] {
   return GRAMMAR_LEVELS.map(({ lvl, title, lessons }) => {
     const nodes: PathNode[] = [];
-    const books = readingList(lvl);
-    const words = PATH_WORDS[lvl] ?? [];
-    let reads = 0;
-    lessons.forEach((l: GrammarLesson, i) => {
-      if ((i + 1) * PACK_SIZE <= words.length) {
-        nodes.push({ id: `${lvl}-w${i}`, kind: 'words', lvl, title: `Kelimeler ${i + 1}`, pack: i });
-      }
+    lessons.forEach((l, i) => {
       nodes.push({ id: `${lvl}-g-${l.id}`, kind: 'lesson', lvl, title: l.title, lesson: l.id });
-      if (i % 3 === 2 && books.length) {
-        const b = books[(reads * 7) % books.length];
-        nodes.push({ id: `${lvl}-r${reads}`, kind: 'read', lvl, title: b.t, book: b.id });
-        reads++;
+      if ((i + 1) % CHEST_EVERY === 0 && i + 1 < lessons.length) {
+        nodes.push({ id: `${lvl}-chest${(i + 1) / CHEST_EVERY}`, kind: 'chest', lvl, title: 'Ödül sandığı' });
       }
     });
     nodes.push({ id: `${lvl}-check`, kind: 'check', lvl, title: `${lvl} seviye sınavı` });
@@ -61,58 +44,47 @@ export const ALL_NODES: PathNode[] = PATH.flatMap((u) => u.nodes);
 const NODE_BY_ID = new Map(ALL_NODES.map((n) => [n.id, n]));
 export const getNode = (id: string) => NODE_BY_ID.get(id);
 
-/** Okuma durağı: kısa kitap bitmeli, uzun kitapta 10 sayfa okunmalı. */
-export function readGoal(book: Book | undefined): number {
-  return Math.min(10, Math.max(1, (book?.p ?? 1) - 1));
-}
+type PathState = Pick<AppState, 'path' | 'grammar' | 'level'>;
 
-export function isNodeDone(node: PathNode, s: Pick<AppState, 'path' | 'grammar' | 'books'>): boolean {
+export function isNodeDone(node: PathNode, s: Pick<AppState, 'path' | 'grammar'>): boolean {
   if (s.path[node.id]) return true;
   if (node.kind === 'lesson') return !!(node.lesson && s.grammar[node.lesson]?.done);
-  if (node.kind === 'read' && node.book) {
-    const p = s.books[node.book];
-    const book = BOOKS.find((b) => b.id === node.book);
-    return !!p && (p.finished || p.page >= readGoal(book));
-  }
   return false;
 }
 
 /** Kullanıcının seviyesinden başlayarak ilk bitmemiş durak. */
-export function currentNode(s: Pick<AppState, 'path' | 'grammar' | 'books' | 'level'>): PathNode | undefined {
+export function currentNode(s: PathState): PathNode | undefined {
   const start = Math.max(0, PATH.findIndex((u) => u.lvl === (s.level ?? 'A1')));
   for (const u of PATH.slice(start)) for (const n of u.nodes) if (!isNodeDone(n, s)) return n;
   return ALL_NODES.find((n) => !isNodeDone(n, s));
 }
 
-export function nodeState(
-  node: PathNode,
-  s: Pick<AppState, 'path' | 'grammar' | 'books' | 'level'>,
-  current: PathNode | undefined,
-): 'done' | 'current' | 'open' | 'locked' {
+export function nodeState(node: PathNode, s: PathState, current: PathNode | undefined): 'done' | 'current' | 'open' | 'locked' {
   if (isNodeDone(node, s)) return 'done';
   if (current && node.id === current.id) return 'current';
-  // kullanıcının seviyesinin altındaki bölümler hep açık
+  // kullanıcının seviyesinin altındaki bölümler hep açık (sandıklar hariç)
   const unitIdx = PATH.findIndex((u) => u.lvl === node.lvl);
   const userIdx = PATH.findIndex((u) => u.lvl === (s.level ?? 'A1'));
-  if (unitIdx < userIdx) return 'open';
+  if (unitIdx < userIdx && node.kind !== 'chest') return 'open';
   const curIdx = current ? ALL_NODES.indexOf(current) : ALL_NODES.length;
   return ALL_NODES.indexOf(node) < curIdx ? 'open' : 'locked';
 }
 
-/** Haritadaki bir durağa gidilecek ekran */
+/** Haritadaki bir durağa gidilecek ekran (sandık haritanın kendisinde açılır) */
 export function openNode(node: PathNode) {
   if (node.kind === 'lesson' && node.lesson) router.push({ pathname: '/grammar/[id]', params: { id: node.lesson } });
-  else if (node.kind === 'read' && node.book) router.push({ pathname: '/book/[id]', params: { id: node.book } });
-  else router.push({ pathname: '/path/[node]', params: { node: node.id } });
+  else if (node.kind === 'check') router.push({ pathname: '/path/[node]', params: { node: node.id } });
 }
 
-export const NODE_ICON: Record<NodeKind, string> = { words: '🔤', lesson: '📘', read: '📖', check: '🏁' };
+export const NODE_ICON: Record<NodeKind, string> = { lesson: '✍️', chest: '🎁', check: '🏆' };
 
-// ---------- kelime paketleri ve sorular ----------
-
-export function packWords(lvl: Level, pack: number): { w: string; tr: string }[] {
-  return (PATH_WORDS[lvl] ?? []).slice(pack * PACK_SIZE, (pack + 1) * PACK_SIZE).map((w) => ({ w, tr: shortTr(GLOSSARY[w] ?? '') }));
+/** Dersin yıldızları: en iyi sonuca göre 1–3 */
+export function lessonStars(p: LessonProgress | undefined): number {
+  if (!p?.done) return 0;
+  return p.best >= 0.9 ? 3 : p.best >= 0.7 ? 2 : 1;
 }
+
+// ---------- yardımcılar ----------
 
 export function shortTr(meaning: string): string {
   let m = meaning.split(';')[0].split(',')[0].trim();
@@ -121,7 +93,7 @@ export function shortTr(meaning: string): string {
 }
 
 /** Kelime sorusu: yarısı İngilizce → Türkçe, yarısı Türkçe → İngilizce. */
-export function wordQuestions(words: { w: string; tr: string }[], others: { w: string; tr: string }[], seed: string): Question[] {
+export function wordQuestions(words: Pick<VWord, 'w' | 'tr'>[], others: Pick<VWord, 'w' | 'tr'>[], seed: string): Question[] {
   const all = [...words, ...others];
   return seededShuffle(words, seed).map((word, i) => {
     const wrong = seededShuffle(

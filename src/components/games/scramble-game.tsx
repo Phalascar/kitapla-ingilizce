@@ -6,7 +6,7 @@ import { GameResult, GameScreen, playedToday, ScorePill } from '@/components/gam
 import { QuizRunner, type QuizResult } from '@/components/quiz-runner';
 import { Body, Button, Card } from '@/components/ui';
 import { CEFR, getBook, type Level } from '@/lib/data';
-import { shuffle } from '@/lib/games/pool';
+import { playLevel, shuffle } from '@/lib/games/pool';
 import { sentencesFor, type GameSentence } from '@/lib/games/sentences';
 import type { Question } from '@/lib/quiz';
 import { seededShuffle } from '@/lib/seed';
@@ -45,7 +45,7 @@ function dailyPick(date: string): GameSentence[] {
 export function ScrambleGame({ daily = false }: { daily?: boolean }) {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [items, setItems] = useState(() => (daily ? dailyPick(state.today.date) : pick(state.level)));
+  const [items, setItems] = useState(() => (daily ? dailyPick(state.today.date) : pick(playLevel(state))));
   const [doneBefore] = useState(() => daily && playedToday(state.daily, DAILY_ID, state.today.date));
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<{ correct: number; score: number; xp: number; best: number } | null>(null);
@@ -67,7 +67,7 @@ export function ScrambleGame({ daily = false }: { daily?: boolean }) {
       playFree();
       return;
     }
-    setItems(pick(state.level));
+    setItems(pick(playLevel(state)));
     setRound(round + 1);
     setResult(null);
   };

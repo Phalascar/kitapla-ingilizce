@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameResult, GameScreen, ScorePill, useHardwareKeys } from '@/components/game-ui';
 import { Body, Button, Card, ProgressBar, Row } from '@/components/ui';
 import { LEVELS, type Level } from '@/lib/data';
-import { pickWords, shuffle, wordPool, type PoolWord } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, type PoolWord, shuffle, wordPool } from '@/lib/games/pool';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import type { Card as SrsCard } from '@/lib/srs';
@@ -32,7 +32,7 @@ function newGame(level: Level | null, deck: Record<string, SrsCard>) {
 export function AnagramGame() {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [game, setGame] = useState(() => newGame(state.level, state.words));
+  const [game, setGame] = useState(() => newGame(playLevel(state), playDeck(state)));
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [score, setScore] = useState(0);
@@ -131,7 +131,7 @@ export function AnagramGame() {
   );
 
   const restart = () => {
-    setGame(newGame(state.level, state.words));
+    setGame(newGame(playLevel(state), playDeck(state)));
     setRound(0);
     setPicked([]);
     setScore(0);

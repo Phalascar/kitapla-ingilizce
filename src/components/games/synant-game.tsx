@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameResult, GameScreen, playedToday, ScorePill, WordRow } from '@/components/game-ui';
 import { Body, Button, Card, ProgressBar, Row } from '@/components/ui';
 import { CEFR, GLOSSARY, LEVELS, type Level } from '@/lib/data';
-import { shortMeaning, shuffle, type PoolWord } from '@/lib/games/pool';
+import { playLevel, type PoolWord, shortMeaning, shuffle } from '@/lib/games/pool';
 import { seededShuffle } from '@/lib/seed';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -50,7 +50,7 @@ function flip(p: Pair): Pair {
 export function SynAntGame({ daily = false }: { daily?: boolean }) {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [pairs, setPairs] = useState(() => (daily ? dailyPairs(state.today.date) : pickPairs(state.level)));
+  const [pairs, setPairs] = useState(() => (daily ? dailyPairs(state.today.date) : pickPairs(playLevel(state))));
   const [doneBefore] = useState(() => daily && playedToday(state.daily, DAILY_ID, state.today.date));
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<boolean | null>(null);
@@ -96,7 +96,7 @@ export function SynAntGame({ daily = false }: { daily?: boolean }) {
       playFree();
       return;
     }
-    setPairs(pickPairs(state.level));
+    setPairs(pickPairs(playLevel(state)));
     setIndex(0);
     setPicked(null);
     setAnswers([]);

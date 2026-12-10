@@ -86,15 +86,16 @@ const compileSdk = Math.max(
 ndkVersion ??= readdirSync(join(sdk, 'ndk')).sort().at(-1);
 console.log(`JDK: ${javaHome}\nSDK: ${sdk}\nbuild-tools ${buildTools}, NDK ${ndkVersion}, compileSdk ${compileSdk}`);
 
-const env = { ...process.env, JAVA_HOME: javaHome, ANDROID_HOME: sdk, NODE_ENV: 'production' };
+const env = { ...process.env, JAVA_HOME: javaHome, ANDROID_HOME: sdk, NODE_ENV: 'production', CI: '1' };
 const run = (cmd, args, cwd) => {
   const r = spawnSync(cmd, args, { cwd, env, stdio: 'inherit', shell: win });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} başarısız oldu (çıkış kodu ${r.status})`);
 };
 
-// 1) android/ klasörü (app.json'dan üretilir, git'e girmez)
+// 1) android/ klasörü (app.json'dan üretilir, git'e girmez). Her derlemede yeniden uygulanır ki
+// app.json'a ya da package.json'a sonradan eklenen eklentiler (izinler, yerel modüller) APK'ya girsin.
 const android = join(root, 'android');
-if (!existsSync(android)) run('npx', ['expo', 'prebuild', '-p', 'android', '--no-install'], root);
+run('npx', ['expo', 'prebuild', '-p', 'android', '--no-install'], root);
 
 // 2) eldeki araç sürümlerini ve SDK yerini yaz
 const rootGradle = join(android, 'build.gradle');

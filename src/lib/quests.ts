@@ -17,7 +17,7 @@ export const QUESTS: Record<QuestKey, QuestInfo> = {
   grammar: { icon: '✍️', label: 'Gramer hatırlatma: 5 soru çöz', goal: 5, href: '/grammar/review' },
   lessons: { icon: '📘', label: 'Bugünün gramer dersini bitir', goal: 1, href: ROUTES.grammar },
   toefl: { icon: '🎓', label: 'Bir TOEFL alıştırması yap', goal: 1, href: ROUTES.toefl },
-  path: { icon: '🗺️', label: 'Haritada bir adım ilerle', goal: 1, href: ROUTES.path },
+  path: { icon: '🗺️', label: 'Yol’da bir ders bitir', goal: 1, href: '/study' },
 };
 
 export const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];

@@ -22,11 +22,11 @@ Notifications.setNotificationHandler({
 });
 
 const MESSAGES = [
-  ['Hadi gel! 📚', 'Günlük görevlerin seni bekliyor. 5 sayfa okuyup serini koru.'],
-  ['Serin yanmasın 🔥', 'Bugünkü görevleri bitirmek 10 dakika sürer. Hadi başlayalım!'],
-  ['Bir kelime daha 💡', 'Kitabında yeni kelimeler var. Gel, birkaç tane deftere ekle.'],
-  ['Bugünün oyunu hazır 🎮', 'Günün Beş Harf bulmacası seni bekliyor. Görevlerini de unutma!'],
-  ['İngilizce molası ☕', 'Kısa bir okuma ve birkaç tekrar: günlük görevlerini tamamla.'],
+  ['Kıpır seni bekliyor 🐛', 'Günün dersi hazır: 5 yeni kelime, cümle kurma ve konuşma. 5 dakika yeter!'],
+  ['Serin yanmasın 🔥', 'Bugünkü dersi bitir, serini bir gün daha uzat. Hadi başlayalım!'],
+  ['Yeni kelimeler geldi 🌱', 'Kelime Kulesi’nde seni yeni kelimeler bekliyor. Bilmediğini sana öğretirim.'],
+  ['Konuşma zamanı 🗣️', 'Bugün birkaç cümleyi sesli söyleyelim. Günün dersi seni bekliyor!'],
+  ['İngilizce molası ☕', 'Kısa bir ders: kelimeler, cümle kurma ve dinleme. Hadi gel!'],
 ];
 
 async function ensureChannel() {
@@ -51,7 +51,10 @@ export async function requestReminderPermission(): Promise<boolean> {
  * Önümüzdeki günler için hatırlatmaları yeniden kurar. Bugünün görevleri
  * bittiyse bugünkü hatırlatma atlanır; gramer gününde özel mesaj gider.
  */
-export async function syncReminders(settings: Settings, todayCompleted: boolean): Promise<void> {
+export async function syncReminders(
+  settings: Pick<Settings, 'reminder' | 'hour' | 'minute' | 'grammarDay'>,
+  todayCompleted: boolean,
+): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!settings.reminder) return;
   const perm = await Notifications.getPermissionsAsync();
@@ -62,7 +65,7 @@ export async function syncReminders(settings: Settings, todayCompleted: boolean)
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, settings.hour, settings.minute);
     if (at.getTime() <= now.getTime() || (i === 0 && todayCompleted)) continue;
     const [title, body] = isGrammarDay(settings.grammarDay, at)
-      ? ['Bugün gramer günü ✍️', 'Yeni bir gramer konusu ve soruları seni bekliyor. Hadi gel, günlük görevlerini yap!']
+      ? ['Bugün gramer günü ✍️', 'Gramer Yolu’nda yeni bir durak seni bekliyor. Önce günün dersini yap, sonra yeni konuya geç!']
       : MESSAGES[hashString(at.toDateString()) % MESSAGES.length];
     await Notifications.scheduleNotificationAsync({
       content: { title, body },

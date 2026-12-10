@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameResult, GameScreen, ScorePill } from '@/components/game-ui';
 import { Body, Button, Card, ProgressBar } from '@/components/ui';
-import { distractors, pickWords, shuffle, wordPool, type PoolWord } from '@/lib/games/pool';
+import { distractors, pickWords, playDeck, playLevel, type PoolWord, shuffle, wordPool } from '@/lib/games/pool';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,7 +23,7 @@ const multiplier = (streak: number) => Math.min(4, 1 + Math.floor(streak / 3));
 export function SpeedGame() {
   const theme = useTheme();
   const { state, recordGame } = useStore();
-  const [pool] = useState(() => wordPool(state.level, state.words));
+  const [pool] = useState(() => wordPool(playLevel(state), playDeck(state)));
   const [phase, setPhase] = useState<'ready' | 'play' | 'done'>('ready');
   const [question, setQuestion] = useState<Question>(() => makeQuestion(pool, []));
   const [endAt, setEndAt] = useState(0);

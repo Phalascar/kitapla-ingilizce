@@ -1,21 +1,26 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Body, Card, Row, Screen, SectionTitle, Title } from '@/components/ui';
+import { Body, Card, Chip, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { DAILY_GAMES, GAMES } from '@/lib/games/list';
-import { wordPool } from '@/lib/games/pool';
+import { playDeck, playLevel, wordPool } from '@/lib/games/pool';
+import { LEVELS, type Level } from '@/lib/data';
+import { TIERS, tierForLevel } from '@/lib/vocab';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function GamesScreen() {
   const theme = useTheme();
-  const { state } = useStore();
+  const { state, setSettings } = useStore();
   const { width } = useWindowDimensions();
   const cols = width >= 600 ? 3 : 2;
   const cardWidth = Math.floor((Math.min(width, MaxContentWidth) - Spacing.three * 2 - Spacing.three * (cols - 1)) / cols);
-  const pool = wordPool(state.level, state.words);
+  const level = playLevel(state);
+  const pool = wordPool(level, playDeck(state));
   const mine = pool.filter((p) => p.mine).length;
+  const tier = TIERS.find((t) => t.id === tierForLevel(level)) ?? TIERS[0];
+  const choices: Level[] = LEVELS.slice(0, 5);
   const dailyDone = DAILY_GAMES.filter((g) => state.daily[g.id] === state.today.date).length;
 
   return (
@@ -23,12 +28,23 @@ export default function GamesScreen() {
       <Title sub="Okuduğun kelimeleri oynayarak pekiştir.">Oyunlar 🎮</Title>
 
       <Card style={{ backgroundColor: theme.tintSoft, borderColor: theme.tint }}>
+        <Text style={{ color: theme.text, fontWeight: '900', fontSize: 16 }}>🎚️ Bulmaca seviyesi</Text>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Chip
+            label={`Benim seviyem (${state.level ?? 'A1'})`}
+            active={state.settings.gameLevel === null}
+            onPress={() => setSettings({ gameLevel: null })}
+          />
+          {choices.map((l) => (
+            <Chip key={l} label={l} active={state.settings.gameLevel === l} onPress={() => setSettings({ gameLevel: l })} />
+          ))}
+        </Row>
         <Body>
-          Oyunlar <Text style={{ fontWeight: '800' }}>{state.level ?? 'A1'}</Text> seviyene uygun {pool.length} kelimeden
-          seçiliyor.
+          Bulmacalar <Text style={{ fontWeight: '900' }}>{level}</Text> kelimelerinden soruluyor
+          {level === 'C1' || level === 'C2' ? '' : ` (Kelime Kulesi · ${tier.name} listesi)`}: {pool.length} kelime.
           {mine > 0
-            ? ` Defterindeki ${mine} kelimeye öncelik veriliyor.`
-            : ' Kitap okurken defterine eklediğin kelimeler de oyunlara girer.'}
+            ? ` Öğrendiğin ve defterine eklediğin ${mine} kelimeye öncelik veriliyor.`
+            : ' Kelime Kulesi’nde öğrendiğin kelimeler de oyunlara girer.'}
         </Body>
       </Card>
 

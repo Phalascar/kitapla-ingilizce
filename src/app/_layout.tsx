@@ -41,6 +41,9 @@ function AppStack() {
       <Stack.Screen name="toefl/index" />
       <Stack.Screen name="toefl/[task]" />
       <Stack.Screen name="profile" />
+      <Stack.Screen name="daily" />
+      <Stack.Screen name="vocab/[tier]" />
+      <Stack.Screen name="vocab/list" />
     </Stack>
   );
 }

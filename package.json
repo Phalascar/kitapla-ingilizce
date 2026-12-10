@@ -1,6 +1,6 @@
 {
   "name": "kitapla-ingilizce",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
@@ -18,6 +18,7 @@
     "expo-notifications": "~58.1.11",
     "expo-router": "~58.0.35",
     "expo-speech": "~58.0.4",
+    "expo-speech-recognition": "^58.2.0",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
@@ -44,14 +45,15 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "data": "node --no-warnings scripts/build-data.mts",
     "classics": "node --no-warnings scripts/build-classics.mts",
     "apk": "node scripts/build-apk.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "vocab": "node --no-warnings scripts/build-vocab.mts"
   },
   "private": true
 }

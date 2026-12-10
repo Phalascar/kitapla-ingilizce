@@ -5,7 +5,7 @@ import { GameResult, GameScreen, ScorePill } from '@/components/game-ui';
 import { Body, Button, Row } from '@/components/ui';
 import { MaxContentWidth } from '@/constants/theme';
 import { LEVELS, type Level } from '@/lib/data';
-import { pickWords, secondsSince, wordPool } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, secondsSince, wordPool } from '@/lib/games/pool';
 import { buildWordSearch, lineBetween, sameCells, type Cell } from '@/lib/games/wordsearch';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -25,7 +25,7 @@ export function WordSearchGame() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const { state, recordGame } = useStore();
-  const [game, setGame] = useState(() => newGame(state.level, state.words));
+  const [game, setGame] = useState(() => newGame(playLevel(state), playDeck(state)));
   const [found, setFound] = useState<string[]>([]);
   const [start, setStart] = useState<Cell | null>(null);
   const [flash, setFlash] = useState<Cell[] | null>(null);
@@ -82,7 +82,7 @@ export function WordSearchGame() {
   };
 
   const restart = () => {
-    setGame(newGame(state.level, state.words));
+    setGame(newGame(playLevel(state), playDeck(state)));
     setFound([]);
     setStart(null);
     setFlash(null);

@@ -4,6 +4,19 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
 
 ## Neler var
 
+- **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
+  - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
+  - tekrar zamanı gelen kelimeler;
+  - Türkçe cümleyi İngilizce kurma;
+  - dinleyip sıralama;
+  - mikrofonla sesli söyleme (telefonun konuşma tanıma servisiyle, söylediğin kelimeler tek tek işaretlenir);
+  - bir gramer tekrar sorusu.
+
+  Ders bitince günlük seri devam eder ve XP kazanılır. Seri, ek görevler ve günlük kelime sayısı (3/5/8/10) ayarlardan seçilir. Konuşma alıştırmaları kapatılabilir.
+- **🗼 Kelime Kulesi:** Seviye seviye kelime listeleri: A1 Başlangıç 500, A2 Temel 1000, B1 Orta 1800, B2 Orta üstü 2000 kelime.
+  - Kelimeler 20'lik setlerde öğretilir. Her kelime şıklarla sorulur; yanlış yaparsan ya da "öğret" dersen kelime kartı (okunuş, anlam, kitaplardan örnek cümle) açılır ve kelime birkaç adım sonra başka biçimde yeniden sorulur.
+  - Bildiğin kelimeler hemen "biliyorum" sayılır; öğrenilenler aralıklı tekrarla (1, 2, 4, 8, 16 gün) pekiştirilir.
+  - Listeler CEFR-J kelime profilinden seviyeye göre seçildi, kitaplardaki sıklığa göre sıralandı.
 - **Seviye testi:** Kısa ve uyarlanabilir bir kelime testi, A1–B2 arasında okuyucunun seviyesini bulur.
 - **Kütüphane:** 97 telifsiz klasik ve 702 kısa hikâye.
   - **Resimli çocuk kitapları:** Peter Rabbit ve diğer Beatrix Potter kitapları, Üç Küçük Domuz, Aesop masalları, Kadife Tavşan, The Nursery "Alice" (A1).
@@ -20,10 +33,13 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - İngilizce ve Türkçe arama, okunuş (IPA), kelime türleri, Türkçe anlamlar, İngilizce tanımlar ve örnek cümleler.
   - Eş anlamlılar, zıt anlamlılar, çekimler (fiil halleri, çoğul, karşılaştırma) ve kelime ailesi (isim, fiil, sıfat halleri).
 - **🗂️ Kelime defteri:** Aralıklı tekrar sistemi (SM-2'nin sadeleştirilmiş hali). Her kelimenin Türkçe karşılıkları, eş/zıt anlamlıları ve diğer halleri istenince açılır.
-- **🗺️ Öğrenme haritası:** A1'den C1'e üniteler; kelime paketleri, gramer dersleri, kitap okuma durakları ve ünite sonu seviye kontrolleri.
+- **🗺️ Yol (iki ayrı ilerleme haritası):**
+  - **Kelime Yolu:** Kelime Kulesi setleri durak durak; her 5 setten sonra ödül sandığı.
+  - **Gramer Yolu:** A1'den C1'e gramer dersleri; her 4 dersten sonra sandık, seviye sonunda kontrol sınavı. Derslerde yıldız (1–3) toplanır.
 - **📘 Gramer:** A1–C1 arası 66 konu.
-  - Her derste Türkçe anlatım, örnekler, Türkçe konuşanlar için ipuçları, kütüphanedeki kitaplardan gerçek örnek cümleler ve yaklaşık 8 soru var.
-  - Haftada bir gün "gramer günü" (gün ayarlardan seçilir). Öğrenilen konular aralıklı tekrar ile hatırlatma sorularında, Bugün ekranında ve haritada tekrar karşına çıkar.
+  - Dersler uzun konu anlatımı yerine oyun gibi ilerler: kısa bir bilgi kartı, hemen ardından onu deneyen sorular, sonra sıradaki kart. Sonunda sesli söyleme ve yıldız puanı var. Yanlış yapılan soru dersin sonunda bir kez daha gelir.
+  - Tam konu özeti (Türkçe anlatım, örnekler, ipuçları, kitaplardan gerçek cümleler) istenince açılır.
+  - Öğrenilen konular aralıklı tekrar ile günün dersinde ve gramer tekrarında yeniden sorulur.
   - Konu sırası bilinen gramer kitaplarının konu düzenine benzer; anlatımlar ve sorular bu uygulama için özgün olarak yazıldı.
 - **🎓 TOEFL hazırlık:** Ocak 2026'da değişen TOEFL iBT görev tiplerine göre alıştırmalar:
   - Okuma: Complete the Words, günlük ve akademik metinler.
@@ -31,12 +47,12 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - Yazma: Build a Sentence, e-posta ve akademik tartışma (süre ve kelime sayacı).
   - Konuşma: Listen and Repeat ve sanal mülakat.
   - Akademik kelime grupları ve sınav bilgileri.
-- **🎮 Oyunlar:** On oyun ve her gün yenilenen üç günlük oyun.
+- **🎮 Oyunlar:** On oyun ve her gün yenilenen üç günlük oyun. Bulmacalar kullanıcının seviyesindeki Kelime Kulesi listesinden sorulur (seviye oyunlar ekranından değiştirilebilir); öğrenilen ve deftere eklenen kelimeler önce gelir.
   - **Oyunlar:** Çapraz Bulmaca, Kelime Avı, Beş Harf, Hafıza Kartları, Harf Karıştır, Zamana Karşı, Eş mi Zıt mı?, Adam Asmaca, Cümle Kur (kitap cümleleriyle), Dinle Yaz.
   - **Günlük oyunlar (herkes için aynı):** Günün Beş Harfi, Günün Cümleleri, Günün Eş-Zıt Turu.
-- **Günlük görevler ve bildirim:**
-  - Görevler her gün değişir: okuma, kelime, tekrar, oyun, gramer, harita, TOEFL. Görevler XP ve günlük seri kazandırır.
-  - Telefonda seçilen saatte "Hadi gel, günlük görevlerini yap" bildirimi gelir. Bildirim telefonun kendi yerel bildirimidir; sunucu gerekmez.
+- **Ek görevler ve bildirim:**
+  - Günün dersinin yanında her gün değişen ek görevler var: okuma, kelime, tekrar, oyun, gramer, TOEFL. Hepsi bitince ödül sandığı (+10 XP) açılır.
+  - Telefonda seçilen saatte günün dersini hatırlatan bildirim gelir. Bildirim telefonun kendi yerel bildirimidir; sunucu gerekmez.
 - **✨ Yapay zekâ (Claude, isteğe bağlı):** "Bu cümlede ne demek?" düğmesi kelimenin o cümledeki anlamını ve cümlenin çevirisini getirir. Sözlük ve diğer her şey yapay zekâ olmadan çalışır.
 
 ## Çalıştırma
@@ -47,7 +63,7 @@ npm run web          # tarayıcıda
 npx expo start       # telefonda: QR kodunu Expo Go ile okut
 ```
 
-Bildirimler web'de çalışmaz; telefonda denenmeli.
+Bildirimler ve konuşma tanıma web'de çalışmaz; telefonda denenmeli. Konuşma tanıma için telefonda Google uygulaması ya da Android'in konuşma servisi gerekir; yoksa ders "Söyledim" düğmesiyle devam eder.
 
 ### Telefona APK olarak kurma
 
@@ -94,14 +110,15 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 | `scripts/build-classics.mts` | Gutenberg baskılarını indirir, sayfalara böler, resimleri küçültür (`npm run classics`); `--heads <pg>` başlık yapısını gösterir |
 | `scripts/build-dictionary.mts` | Sözlüğü Vikisözlük ve WordNet verilerinden üretir |
 | `scripts/build-apk.mjs` | Telefona kurulabilen APK'yı bu bilgisayarda derler (`npm run apk`) |
-| `scripts/build-grammar-examples.mts`, `build-path-words.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, harita kelime paketleri, eş/zıt anlam oyunu verisi |
+| `scripts/build-grammar-examples.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, eş/zıt anlam oyunu verisi |
+| `scripts/build-vocab.mts` | Kelime Kulesi listeleri (A1 500, A2 1000, B1 1800, B2 2000 kelime): CEFR-J'den seviye seviye, Türkçe anlam ve kitaplardan örnek cümle |
 
 ## İçerik ve lisanslar
 
 - **Hikâyeler:** [StoryWeaver](https://storyweaver.org.in) (Pratham Books, CC BY 4.0) ve [African Storybook](https://africanstorybook.org) (CC BY 3.0/4.0). Ticari olmayan kullanıma izin veren (NC) hikâyeler alınmadı.
 - **Klasikler:** [Project Gutenberg](https://www.gutenberg.org) baskıları (ABD'de kamu malı). Yazar, çizer ve çevirmenlerin hepsi 1956'dan önce öldü; çizerinin ölüm tarihi bilinmeyen baskıların yalnızca metni alındı. Ayrıntılar ve kaynak bağlantıları [icerik/kitaplar/KAYNAKLAR.md](icerik/kitaplar/KAYNAKLAR.md) dosyasında. Gutenberg'in logolu kapakları kullanılmadı. İç resmi alınmayan 29 baskının kapakları Adobe Firefly ile üretildi.
 - **Sözlük:** Türkçe ve İngilizce Vikisözlük verileri ([kaikki.org](https://kaikki.org) / wiktextract, CC BY-SA 4.0) ve Open English WordNet 2025 (CC BY 4.0). Türetilen sözlük CC BY-SA 4.0'dır. Elle yazılmış kısa anlamlar `icerik/sozluk/` klasöründe.
-- **Kelime seviyeleri:**
+- **Kelime seviyeleri ve Kelime Kulesi listeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
 - **Gramer ve TOEFL:** Bütün anlatımlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
@@ -112,5 +129,5 @@ Uygulama kodunun lisansı henüz seçilmedi.
 
 - Sayfanın tamamını çevirme ve okunan kitap hakkında İngilizce sohbet
 - Dinleme için LibriVox sesli kitapları
-- Telefonda konuşma alıştırmalarını kaydedip dinleme
+- Konuşma alıştırmalarında kendi sesini kaydedip dinleme ve telaffuz puanı
 - Sunucuyu yayına alma (EAS Hosting), hesap ve cihazlar arası senkronizasyon

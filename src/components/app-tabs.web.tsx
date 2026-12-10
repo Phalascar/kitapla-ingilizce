@@ -15,14 +15,14 @@ export default function AppTabs() {
           <TabTrigger name="index" href="/" asChild>
             <TabButton icon="☀️">Bugün</TabButton>
           </TabTrigger>
-          <TabTrigger name="library" href="/library" asChild>
-            <TabButton icon="📚">Kütüphane</TabButton>
+          <TabTrigger name="study" href="/study" asChild>
+            <TabButton icon="🗺️">Yol</TabButton>
           </TabTrigger>
           <TabTrigger name="words" href="/words" asChild>
-            <TabButton icon="🗂️">Kelimeler</TabButton>
+            <TabButton icon="🔤">Kelimeler</TabButton>
           </TabTrigger>
-          <TabTrigger name="study" href="/study" asChild>
-            <TabButton icon="🎓">Çalış</TabButton>
+          <TabTrigger name="library" href="/library" asChild>
+            <TabButton icon="📚">Kütüphane</TabButton>
           </TabTrigger>
           <TabTrigger name="games" href="/games" asChild>
             <TabButton icon="🎮">Oyunlar</TabButton>
@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
   inner: { flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, paddingVertical: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
   icon: { fontSize: 22 },
-  label: { fontSize: 12, fontWeight: '700' },
+  label: { fontSize: 12, fontWeight: '900' },
 });

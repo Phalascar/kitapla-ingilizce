@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Body, Button, Card, Chip, LevelBadge, Row, Screen, SectionTitle, Title } from '@/components/ui';
+import { shade } from '@/components/learning-map';
+import { Body, Button, Card, Chip, LevelBadge, ProgressBar, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { preloadDictionary, searchDictionary, type SearchHit } from '@/lib/dictionary';
 import { isDue, strength, type Strength } from '@/lib/srs';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
+import { currentSet, dueCount, tierForLevel, TIERS, tierStats } from '@/lib/vocab';
 
 const STRENGTH_LABEL: Record<Strength, string> = { yeni: 'Yeni', öğreniliyor: 'Öğreniliyor', öğrenildi: 'Öğrenildi' };
 const openWord = (w: string) => router.push({ pathname: '/word/[w]', params: { w } });
@@ -30,6 +32,65 @@ function HitRow({ hit }: { hit: SearchHit }) {
       </View>
       <Text style={{ color: theme.textSecondary, fontSize: 20 }}>›</Text>
     </Pressable>
+  );
+}
+
+/** Kelime Kulesi: seviye seviye kelime listeleri ve ilerleme */
+function WordTower() {
+  const theme = useTheme();
+  const { state } = useStore();
+  const mine = tierForLevel(state.level);
+  const due = dueCount(state.vocab);
+  return (
+    <View style={{ gap: 10 }}>
+      {TIERS.map((t) => {
+        const st = tierStats(t.id, state.vocab);
+        const cur = currentSet(t.id, state.vocab);
+        const isMine = t.id === mine;
+        return (
+          <Card key={t.id} style={isMine ? { borderColor: t.color } : undefined}>
+            <Row style={{ gap: 12 }}>
+              <View style={[styles.tierIcon, { backgroundColor: t.color, borderColor: shade(t.color) }]}>
+                <Text style={{ fontSize: 26 }}>{t.emoji}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text style={[styles.tierName, { color: theme.text }]}>
+                    {t.name} <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{t.en}</Text>
+                  </Text>
+                  <LevelBadge level={t.id} />
+                </Row>
+                <ProgressBar value={st.seen / st.total} color={t.color} />
+                <Text style={{ color: theme.textSecondary, fontWeight: '700', fontSize: 13 }}>
+                  {st.seen}/{st.total} kelime{isMine ? ' · senin seviyen' : ''}
+                </Text>
+              </View>
+            </Row>
+            <Row style={{ gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  small
+                  label={cur < 0 ? 'Bitti 🎉' : st.seen ? 'Devam et' : 'Başla'}
+                  variant={isMine ? 'primary' : 'secondary'}
+                  disabled={cur < 0}
+                  onPress={() => router.push({ pathname: '/vocab/[tier]', params: { tier: t.id, set: String(cur) } })}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button small label="Liste" variant="secondary" onPress={() => router.push({ pathname: '/vocab/list', params: { tier: t.id } })} />
+              </View>
+            </Row>
+          </Card>
+        );
+      })}
+      {due > 0 ? (
+        <Button
+          label={`🔁 Kelime tekrarı (${due})`}
+          variant="gold"
+          onPress={() => router.push({ pathname: '/vocab/[tier]', params: { tier: mine, review: '1' } })}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -104,9 +165,12 @@ export default function WordsScreen() {
 
   return (
     <Screen>
-      <Title sub="25 bin kelimelik sözlük: anlamlar, telaffuz, fiil halleri, eş ve zıt anlamlılar. İnternetsiz çalışır.">
-        Sözlük
-      </Title>
+      <Title sub="Seviye seviye kelime öğren: şıklardan seç, bilmiyorsan “öğret” de.">Kelimeler 🔤</Title>
+      <SectionTitle>🗼 Kelime Kulesi</SectionTitle>
+      <WordTower />
+
+      <SectionTitle>📖 Sözlük</SectionTitle>
+      <Body muted>25 bin kelime: anlamlar, telaffuz, fiil halleri, eş ve zıt anlamlılar. İnternetsiz çalışır.</Body>
       <DictionarySearch />
 
       <SectionTitle>📒 Kelime Defterim</SectionTitle>
@@ -177,9 +241,11 @@ export default function WordsScreen() {
 
 const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14 },
+  tierIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5 },
+  tierName: { fontSize: 17, fontWeight: '900' },
   statBig: { fontSize: 26, fontWeight: '800' },
   word: { fontSize: 18, fontWeight: '700' },
-  search: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },
+  search: { borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   hitWord: { fontSize: 18, fontWeight: '700' },
   groupLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, marginTop: 8 },

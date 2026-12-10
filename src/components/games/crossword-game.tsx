@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameResult, GameScreen, LetterKeyboard, ScorePill, useHardwareKeys } from '@/components/game-ui';
 import { Button, Row } from '@/components/ui';
 import { buildCrossword, entryCells, type Crossword } from '@/lib/games/crossword';
-import { pickWords, wordPool } from '@/lib/games/pool';
+import { pickWords, playDeck, playLevel, wordPool } from '@/lib/games/pool';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,7 +25,7 @@ export function CrosswordGame() {
   // tablonun sığması gereken alan (ekranın klavye ve ipucu dışında kalan kısmı)
   const [area, setArea] = useState({ w: 0, h: 0 });
   const { state, recordGame } = useStore();
-  const [game, setGame] = useState(() => newPuzzle(state.level, state.words));
+  const [game, setGame] = useState(() => newPuzzle(playLevel(state), playDeck(state)));
   const [sel, setSel] = useState<Sel>({ entry: 0, cell: 0 });
   const [hints, setHints] = useState(0);
   const [result, setResult] = useState<{ score: number; xp: number; best: number; gaveUp: boolean } | null>(null);
@@ -122,7 +122,7 @@ export function CrosswordGame() {
   const giveUp = () => finish(fill, true);
 
   const restart = () => {
-    setGame(newPuzzle(state.level, state.words));
+    setGame(newPuzzle(playLevel(state), playDeck(state)));
     setSel({ entry: 0, cell: 0 });
     setHints(0);
     setResult(null);

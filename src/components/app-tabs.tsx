@@ -17,17 +17,17 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Bugün</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="sun.max.fill" md="sunny" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="library">
-        <NativeTabs.Trigger.Label>Kütüphane</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="books.vertical.fill" md="local_library" />
+      <NativeTabs.Trigger name="study">
+        <NativeTabs.Trigger.Label>Yol</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="map.fill" md="map" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="words">
         <NativeTabs.Trigger.Label>Kelimeler</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="character.book.closed.fill" md="menu_book" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="study">
-        <NativeTabs.Trigger.Label>Çalış</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="graduationcap.fill" md="school" />
+      <NativeTabs.Trigger name="library">
+        <NativeTabs.Trigger.Label>Kütüphane</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="books.vertical.fill" md="local_library" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="games">
         <NativeTabs.Trigger.Label>Oyunlar</NativeTabs.Trigger.Label>
