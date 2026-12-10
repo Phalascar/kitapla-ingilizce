@@ -1,0 +1,155 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { BackLink, Body, Button, Card, Chip, LevelBadge, Row, Screen, SectionTitle, Title, confirmAsync } from '@/components/ui';
+import { LESSONS } from '@/lib/grammar';
+import { ALL_NODES, isNodeDone } from '@/lib/path';
+import { WEEKDAYS } from '@/lib/quests';
+import { REMINDERS_SUPPORTED, requestReminderPermission } from '@/lib/reminders';
+import { currentStreak, useStore } from '@/lib/store';
+import { useTheme } from '@/hooks/use-theme';
+
+const TIMES: [number, number][] = [
+  [8, 0],
+  [12, 30],
+  [18, 0],
+  [20, 0],
+  [21, 30],
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function StatRow({ label, value }: { label: string; value: string | number }) {
+  const theme = useTheme();
+  return (
+    <Row style={{ justifyContent: 'space-between' }}>
+      <Body muted>{label}</Body>
+      <Text style={{ color: theme.text, fontWeight: '800', fontSize: 16 }}>{value}</Text>
+    </Row>
+  );
+}
+
+export default function ProfileScreen() {
+  const theme = useTheme();
+  const { state, resetAll, setSettings } = useStore();
+  const [permMsg, setPermMsg] = useState('');
+  const finished = Object.values(state.books).filter((b) => b.finished).length;
+  const s = state.settings;
+
+  async function reset() {
+    if (await confirmAsync('İlerlemeyi sıfırla', 'Seviyen, serin, XP ve kelime defterin silinecek. Emin misin?')) {
+      resetAll();
+    }
+  }
+
+  async function toggleReminder() {
+    if (s.reminder) {
+      setSettings({ reminder: false });
+      return;
+    }
+    const ok = await requestReminderPermission();
+    if (ok) {
+      setSettings({ reminder: true });
+      setPermMsg('');
+    } else {
+      setPermMsg('Bildirim izni verilmedi. Telefonun ayarlarından bu uygulamaya bildirim izni verebilirsin.');
+    }
+  }
+
+  return (
+    <Screen tabBar={false}>
+      <BackLink fallback="/" />
+      <Title>Profil ve ayarlar</Title>
+
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <SectionTitle>Seviyem</SectionTitle>
+          {state.level ? <LevelBadge level={state.level} large /> : <Body muted>Henüz belli değil</Body>}
+        </Row>
+        <Button
+          label={state.testDone ? 'Seviye testini tekrar yap' : 'Seviye testine başla'}
+          variant="secondary"
+          onPress={() => router.push('/test')}
+        />
+      </Card>
+
+      <Card>
+        <SectionTitle>🔔 Günlük hatırlatma</SectionTitle>
+        {REMINDERS_SUPPORTED ? (
+          <>
+            <Body muted>Seçtiğin saatte “Hadi gel, günlük görevlerini yap!” diye bildirim gönderir. Görevlerini bitirdiğin gün göndermez.</Body>
+            <Button
+              label={s.reminder ? 'Hatırlatmayı kapat' : 'Hatırlatmayı aç'}
+              variant={s.reminder ? 'secondary' : 'primary'}
+              onPress={toggleReminder}
+            />
+            {permMsg ? <Text style={{ color: theme.danger }}>{permMsg}</Text> : null}
+            {s.reminder ? (
+              <View style={styles.chips}>
+                {TIMES.map(([h, m]) => (
+                  <Chip
+                    key={`${h}:${m}`}
+                    label={`${pad(h)}:${pad(m)}`}
+                    active={s.hour === h && s.minute === m}
+                    onPress={() => setSettings({ hour: h, minute: m })}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <Body muted>Bildirimler telefonda çalışır. Uygulamayı telefonda açınca buradan hatırlatma saatini seçebilirsin.</Body>
+        )}
+      </Card>
+
+      <Card>
+        <SectionTitle>✍️ Gramer günü</SectionTitle>
+        <Body muted>Haftanın bu gününde yeni bir gramer konusu öğrenirsin; diğer günlerde öğrendiklerini kısa sorularla hatırlatırız.</Body>
+        <View style={styles.chips}>
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+            <Chip key={d} label={WEEKDAYS[d]} active={s.grammarDay === d} onPress={() => setSettings({ grammarDay: d })} />
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <SectionTitle>İstatistikler</SectionTitle>
+        <StatRow label="Toplam XP" value={`⭐ ${state.xp}`} />
+        <StatRow label="Günlük seri" value={`🔥 ${currentStreak(state)} gün`} />
+        <StatRow label="En uzun seri" value={`${state.bestStreak} gün`} />
+        <StatRow label="Bitirilen kitap" value={finished} />
+        <StatRow label="Defterdeki kelime" value={Object.keys(state.words).length} />
+        <StatRow label="Gramer dersi" value={`${LESSONS.filter((l) => state.grammar[l.id]?.done).length}/${LESSONS.length}`} />
+        <StatRow label="Harita durağı" value={`${ALL_NODES.filter((n) => isNodeDone(n, state)).length}/${ALL_NODES.length}`} />
+      </Card>
+
+      <Card>
+        <SectionTitle>Kaynaklar ve lisanslar</SectionTitle>
+        <Body muted style={styles.small}>
+          Hikayeler StoryWeaver (Pratham Books, CC BY 4.0) ve African Storybook (CC BY 3.0/4.0) koleksiyonlarından
+          alınmıştır. Her kitabın yazar, çizer ve çevirmen bilgisi kitabın giriş sayfasında yer alır. Klasikler Project
+          Gutenberg’den (kamu malı).
+        </Body>
+        <Body muted style={styles.small}>
+          Sözlük: Vikisözlük ve English Wiktionary verileri (CC BY-SA 4.0, kaynak: kaikki.org / wiktextract), Open English
+          WordNet 2025 (CC BY 4.0).
+        </Body>
+        <Body muted style={styles.small}>
+          Kelime seviyeleri: The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
+          Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
+        </Body>
+        <Body muted style={styles.small}>
+          Gramer dersleri, TOEFL alıştırmaları ve sorular bu uygulama için yazılmıştır. TOEFL, ETS’nin tescilli markasıdır;
+          bu uygulama ETS ile bağlantılı değildir.
+        </Body>
+      </Card>
+
+      <Button label="İlerlemeyi sıfırla" variant="ghost" onPress={reset} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  small: { fontSize: 13, lineHeight: 19 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+});

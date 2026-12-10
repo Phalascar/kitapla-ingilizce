@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -153,6 +154,39 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
   return <View style={[styles.row, style]}>{children}</View>;
 }
 
+/** Üstte "← Geri" bağlantısı; geçmiş yoksa ana sayfaya döner. */
+export function BackLink({ label = '← Geri', fallback = '/' }: { label?: string; fallback?: Href }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+      hitSlop={10}
+      style={{ alignSelf: 'flex-start' }}>
+      <Text style={{ color: theme.tint, fontWeight: '700', fontSize: 16 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Küçük, dokunulabilir kelime etiketleri (eş anlamlılar vb.). */
+export function WordChips({ words, onPress }: { words: { key: string; label: string }[]; onPress: (key: string) => void }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {words.map((w) => (
+        <Pressable
+          key={w.key}
+          onPress={() => onPress(w.key)}
+          style={({ pressed }) => [
+            styles.wordChip,
+            { backgroundColor: theme.tintSoft, opacity: pressed ? 0.7 : 1 },
+          ]}>
+          <Text style={{ color: theme.tint, fontWeight: '700', fontSize: 15 }}>{w.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Web'de window.confirm, mobilde Alert ile onay ister. */
 export async function confirmAsync(title: string, message: string): Promise<boolean> {
   if (Platform.OS === 'web') return window.confirm(`${title}\n\n${message}`);
@@ -189,4 +223,5 @@ const styles = StyleSheet.create({
   progressTrack: { height: 10, borderRadius: 5, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  wordChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
 });

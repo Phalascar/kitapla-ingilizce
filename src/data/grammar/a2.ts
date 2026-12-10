@@ -1,0 +1,486 @@
+import type { GrammarLesson } from '@/lib/grammar';
+import { fill, mc, order } from '@/lib/quiz';
+
+export const A2: GrammarLesson[] = [
+  {
+    id: 'past-continuous',
+    lvl: 'A2',
+    title: 'Geçmişte devam eden olay',
+    en: 'Past Continuous (I was doing)',
+    sum: 'Geçmişte belli bir anda sürmekte olan işler; when ve while.',
+    notes: [
+      {
+        h: 'Kuruluşu',
+        b: 'was / were + fiil-ing. Türkçedeki "-yordu" ekine benzer.',
+        ex: [
+          ['At 8 o\'clock I was having dinner.', 'Saat sekizde akşam yemeği yiyordum.'],
+          ['They were sleeping when we arrived.', 'Biz vardığımızda uyuyorlardı.'],
+        ],
+      },
+      {
+        h: 'Kesintiye uğrayan olay',
+        b: 'Uzun süren olay past continuous, onu bölen kısa olay past simple olur.\nwhen → genelde kısa olaydan önce: I was walking home when it started to rain.\nwhile → genelde uzun olaydan önce: While I was cooking, the phone rang.',
+        ex: [['While she was driving, she saw an accident.', 'Araba sürerken bir kaza gördü.']],
+      },
+    ],
+    tips: ['Arka arkaya olan olaylar için ikisi de past simple: When he saw me, he smiled. (Önce gördü, sonra gülümsedi.)'],
+    qs: [
+      mc('I ___ TV when you called.', ['watched', 'was watching', 'were watching'], 1),
+      mc('While we ___ dinner, the lights went out.', ['had', 'were having', 'was having'], 1),
+      fill('What ___ you doing at midnight?', 'were'),
+      fill('She ___ (read) when the doorbell rang.', ['was reading']),
+      mc('The children ___ in the park all afternoon yesterday.', ['were playing', 'was playing', 'are playing'], 0),
+      mc('He ___ his leg while he was skiing.', ['was breaking', 'broke', 'breaks'], 1),
+      order('was / it / snowing / when / woke up / I', 'It was snowing when I woke up', 'Uyandığımda kar yağıyordu.'),
+      mc('"Sen ararken ben duştaydım (duş alıyordum)." →', ['I had a shower when you called.', 'I was having a shower when you called.', 'I was having a shower when you were calling.'], 1),
+    ],
+  },
+  {
+    id: 'present-perfect',
+    lvl: 'A2',
+    title: 'Yakın geçmiş ve deneyim',
+    en: 'Present Perfect (I have done)',
+    sum: 'Geçmişte olup etkisi bugüne uzanan işler ve hayat deneyimleri.',
+    notes: [
+      {
+        h: 'Kuruluşu',
+        b: 'have / has + fiilin 3. hali (past participle). Düzenlilerde -ed (worked), düzensizlerde ezber: be → been, go → gone, see → seen, do → done, eat → eaten, write → written.\nKısaltma: I\'ve, she\'s, they\'ve.',
+      },
+      {
+        h: 'Ne zaman?',
+        b: 'Hayat deneyimi (zamanı önemli değil): Have you ever been to Rome? I\'ve never eaten sushi.\nSonucu şimdi görülen olay: I\'ve lost my keys. (Şu an anahtarım yok.)\njust (az önce), already (çoktan), yet (henüz — olumsuz ve soruda, cümle sonunda).',
+        ex: [
+          ['I\'ve just finished my homework.', 'Ödevimi az önce bitirdim.'],
+          ['Have you finished yet?', 'Bitirdin mi (henüz)?'],
+          ['She has already left.', 'O çoktan çıktı.'],
+        ],
+      },
+      {
+        h: 'been / gone',
+        b: 'He has gone to Paris → Paris\'e gitti, hâlâ orada.\nHe has been to Paris → Paris\'te bulundu, döndü.',
+      },
+    ],
+    tips: ['Türkçede ikisi de "-di" ile söylenir: "Anahtarımı kaybettim" (şu an yok) → I\'ve lost my keys.'],
+    qs: [
+      mc('Have you ever ___ a horse?', ['ride', 'rode', 'ridden'], 2),
+      fill('I ___ (never / see) the sea.', ["'ve never seen", 'have never seen']),
+      mc('She ___ her homework yet.', ["hasn't finished", "haven't finished", "didn't finished"], 0),
+      mc('We\'ve ___ had lunch, thanks. (çoktan)', ['yet', 'already', 'ever'], 1),
+      fill('Has the film started ___? (henüz)', 'yet'),
+      mc('Ali isn\'t here. He has ___ to the bank.', ['been', 'gone', 'went'], 1),
+      order('just / I / my / have / phone / lost', 'I have just lost my phone', 'Telefonumu az önce kaybettim.'),
+      fill('They ___ (write) three books so far.', ["'ve written", 'have written']),
+    ],
+  },
+  {
+    id: 'perfect-vs-past',
+    lvl: 'A2',
+    title: 'Present Perfect mı, Past Simple mı?',
+    en: 'I have done vs I did',
+    sum: 'Zamanı belli geçmiş olay ile bugüne bağlı geçmiş olayı ayırt etmek.',
+    notes: [
+      {
+        h: 'Temel fark',
+        b: 'Zaman belirtiliyorsa ya da olay bitmiş bir dönemde olduysa past simple: yesterday, last year, in 2019, when I was young, ago.\nZaman belli değilse ya da dönem hâlâ sürüyorsa present perfect: today, this week, ever, never, so far, recently.',
+        ex: [
+          ['I saw that film last week.', 'O filmi geçen hafta izledim.'],
+          ['I\'ve seen that film. (bir ara, zaman önemli değil)', 'O filmi izledim.'],
+          ['Shakespeare wrote many plays.', 'Shakespeare çok oyun yazdı. (Hayatta değil, dönem bitti.)'],
+        ],
+      },
+      {
+        h: 'Konuşmanın akışı',
+        b: 'Genelde konuşmaya present perfect ile başlanır, ayrıntılar past simple ile verilir:\n— Have you ever been to Japan? — Yes, I went there in 2020. It was amazing.',
+      },
+    ],
+    qs: [
+      mc('I ___ him two days ago.', ['have met', 'met', 'meet'], 1),
+      mc('___ you ever ___ a famous person?', ['Did / meet', 'Have / met', 'Have / meet'], 1),
+      mc('We ___ in Konya from 2015 to 2019.', ['have lived', 'lived', 'live'], 1),
+      mc('Oh no! I ___ my wallet!', ['have forgotten', 'forgot yesterday', 'forget'], 0),
+      fill('When ___ you buy that jacket?', 'did'),
+      fill('She ___ (be) to Italy three times.', ["'s been", 'has been']),
+      mc('"Bugün çok kahve içtim." (gün bitmedi) →', ["I've drunk a lot of coffee today.", 'I drank a lot of coffee today ago.', 'I have drink a lot of coffee today.'], 0),
+      mc('Did you go out last night? — No, I ___.', ["haven't", "didn't", "wasn't"], 1),
+    ],
+  },
+  {
+    id: 'for-since',
+    lvl: 'A2',
+    title: 'Ne zamandır? for / since',
+    en: 'How long have you…? · for / since',
+    sum: 'Geçmişte başlayıp hâlâ süren durumlar.',
+    notes: [
+      {
+        h: 'Kalıp',
+        b: 'Geçmişte başlayıp hâlâ devam eden bir şey için Türkçede "-dir / -den beri" ile şimdiki zaman kullanırız, İngilizcede present perfect:\nI have known her for ten years. (Onu on yıldır tanıyorum.)\nI know her for ten years YANLIŞ.',
+      },
+      {
+        h: 'for / since',
+        b: 'for + süre: for two hours, for a week, for ages\nsince + başlangıç noktası: since 9 o\'clock, since Monday, since 2018, since I was a child\nSoru: How long have you lived here?',
+        ex: [
+          ['She has worked here since March.', 'Marttan beri burada çalışıyor.'],
+          ['We\'ve been friends for years.', 'Yıllardır arkadaşız.'],
+        ],
+      },
+    ],
+    qs: [
+      mc('I have lived in this flat ___ 2020.', ['for', 'since', 'from'], 1),
+      mc('They\'ve been married ___ twenty years.', ['for', 'since', 'during'], 0),
+      mc('"Seni iki saattir bekliyorum." → I ___ for two hours.', ["'m waiting for you", "'ve been waiting for you", 'waited for you'], 1),
+      fill('How long ___ you had this car?', 'have'),
+      fill('He has been ill ___ last Friday.', 'since'),
+      mc('Doğru cümle hangisi?', ['I know him since school.', "I've known him since school.", 'I knew him since school.'], 1),
+      order('have / how long / you / here / worked', 'How long have you worked here', 'Ne zamandır burada çalışıyorsun?'),
+      fill("We haven't seen each other ___ ages. (uzun zamandır)", 'for'),
+    ],
+  },
+  {
+    id: 'going-to',
+    lvl: 'A2',
+    title: 'Planlar',
+    en: 'be going to',
+    sum: 'Önceden karar verilmiş planlar ve kanıta dayalı tahminler.',
+    notes: [
+      {
+        h: 'Kuruluşu',
+        b: 'am / is / are + going to + fiil.',
+        ex: [
+          ['I\'m going to visit my grandparents this weekend.', 'Bu hafta sonu büyükannemlere gideceğim.'],
+          ['What are you going to do after school?', 'Okuldan sonra ne yapacaksın?'],
+        ],
+      },
+      {
+        h: 'Kullanım',
+        b: 'Karar konuşmadan önce verilmişse (plan, niyet).\nŞu an gördüğümüz bir işarete dayanan tahmin: Look at those clouds. It\'s going to rain.',
+      },
+    ],
+    qs: [
+      mc('We ___ a new car next month.', ['going to buy', 'are going to buy', 'are going buy'], 1),
+      mc('Be careful! You ___ fall!', ["'re going to", 'will going to', 'go to'], 0),
+      fill('She ___ going to study medicine. (olumlu)', 'is'),
+      fill('I\'m not ___ to tell anyone.', 'going'),
+      order('are / going / what / to / you / wear', 'What are you going to wear', 'Ne giyeceksin?'),
+      mc('"Bu akşam pizza yapacağız (planladık)." →', ["We'll making pizza tonight.", "We're going to make pizza tonight.", 'We going to make pizza tonight.'], 1),
+      mc('The sky is black. It ___ storm.', ['is going to', 'goes to', 'will going'], 0),
+      fill('___ he going to quit his job? (soru)', 'Is'),
+    ],
+  },
+  {
+    id: 'will',
+    lvl: 'A2',
+    title: 'Gelecek: will',
+    en: "will / won't · shall",
+    sum: 'Anlık kararlar, sözler, teklifler ve fikre dayalı tahminler.',
+    notes: [
+      {
+        h: 'Kuruluşu',
+        b: 'will + fiilin yalın hali (bütün öznelerle aynı). Kısaltma: I\'ll, she\'ll. Olumsuz: will not = won\'t.',
+      },
+      {
+        h: 'Ne zaman will?',
+        b: 'Konuşurken verilen karar: The phone is ringing. — I\'ll get it!\nSöz: I\'ll call you tomorrow, I promise.\nTeklif: I\'ll help you with your bags.\nFikre dayalı tahmin: I think it will be a great party. (think, probably, I\'m sure ile)\nShall I/we…? → öneri ve teklif sorusu: Shall I open the window?',
+        ex: [
+          ['I\'m cold. — I\'ll close the window.', 'Üşüdüm. — Pencereyi kapatayım.'],
+          ['I don\'t think she\'ll come.', 'Geleceğini sanmıyorum.'],
+        ],
+      },
+      {
+        h: 'will mi going to mu?',
+        b: 'Karar önceden verildiyse going to, şimdi veriliyorsa will:\nI\'m going to paint my room. (Boya aldım bile.)\nWhat colour? — Hmm… I\'ll paint it blue! (Şimdi karar verdim.)',
+      },
+    ],
+    tips: ['"I think" ile olumsuz genelde fiilde değil think\'te olur: I don\'t think it will rain.'],
+    qs: [
+      mc('It\'s hot in here. — I ___ the window.', ["'ll open", "'m going to open", 'open'], 0),
+      mc('I promise I ___ late again.', ["won't be", "don't be", "won't"], 0),
+      mc('___ I carry that for you?', ['Will', 'Shall', 'Do'], 1),
+      fill('I think robots ___ do most jobs in the future.', 'will'),
+      mc('We bought tickets. We ___ see the match on Sunday.', ["'ll", "'re going to", 'will to'], 1),
+      fill("Don't worry, I ___ (not) tell anybody.", ["won't", 'will not']),
+      order("think / will / I / she / don't / come", "I don't think she will come", 'Geleceğini sanmıyorum.'),
+      mc('"Belki sonra ararım." →', ['Maybe I call you later.', "Maybe I'll call you later.", "Maybe I'm calling you later."], 1),
+    ],
+  },
+  {
+    id: 'future-arrangements',
+    lvl: 'A2',
+    title: 'Ayarlanmış gelecek',
+    en: 'Present Continuous & Present Simple for the future',
+    sum: 'Takvime yazılmış randevular ve tarifeli olaylar.',
+    notes: [
+      {
+        h: 'Present continuous: randevu',
+        b: 'Kişilerle ayarlanmış, saati/yeri belli planlar için: I\'m meeting Ayşe at six. We\'re flying to Antalya on Monday.',
+      },
+      {
+        h: 'Present simple: tarife',
+        b: 'Tren, uçak, film, ders gibi programlı olaylar: The train leaves at 7:40. The concert starts at nine.',
+        ex: [['What time does your plane land?', 'Uçağın saat kaçta iniyor?']],
+      },
+      {
+        h: 'Zaman bağlaçlarında şimdiki zaman',
+        b: 'when, after, before, as soon as, until ile gelecek anlamında will kullanılmaz:\nI\'ll call you when I arrive. (when I will arrive YANLIŞ)',
+      },
+    ],
+    qs: [
+      mc('I ___ the dentist tomorrow at 10.', ['see', "'m seeing", "'m see"], 1),
+      mc('The bus ___ at 8:15 every morning.', ['leaves', 'is leaving', 'will leaving'], 0),
+      mc("I'll text you when I ___ home.", ['will get', 'get', 'am going to get'], 1),
+      fill('What ___ you doing this evening? (plan)', 'are'),
+      fill('The museum ___ (open) at 9 tomorrow. (tarife)', 'opens'),
+      mc('We\'ll wait here until the rain ___.', ['stops', 'will stop', 'stopping'], 0),
+      order('are / when / you / leaving', 'When are you leaving', 'Ne zaman ayrılıyorsun?'),
+      mc('"Yarın akşam arkadaşlarımla buluşuyorum." →', ["I meet my friends tomorrow evening.", "I'm meeting my friends tomorrow evening.", 'I will meeting my friends tomorrow evening.'], 1),
+    ],
+  },
+  {
+    id: 'comparatives',
+    lvl: 'A2',
+    title: 'Karşılaştırma',
+    en: 'bigger / more expensive / as … as',
+    sum: 'İki şeyi birbiriyle kıyaslamak.',
+    notes: [
+      {
+        h: 'Kural',
+        b: 'Tek heceli sıfat → -er: cheap → cheaper, big → bigger (ikilenir).\n-y ile biten → -ier: easy → easier, happy → happier.\nİki ve daha çok heceli → more: more expensive, more interesting.\nDüzensiz: good → better, bad → worse, far → further/farther.\nKarşılaştırılan şeyden önce "than": Cats are smaller than dogs.',
+        ex: [['My new phone is better than the old one.', 'Yeni telefonum eskisinden daha iyi.']],
+      },
+      {
+        h: 'Eşitlik ve fark',
+        b: 'as … as → kadar: She is as tall as her mother.\nnot as … as → kadar değil: This film isn\'t as good as the book.\nFarkı büyütmek: much / a lot / far + comparative: much cheaper. Biraz: a bit / a little older.',
+      },
+    ],
+    tips: ['"more" ve "-er" birlikte kullanılmaz: more bigger YANLIŞ.'],
+    qs: [
+      fill('A plane is ___ (fast) than a train.', 'faster'),
+      fill('This exercise is ___ (easy) than the last one.', 'easier'),
+      mc('Gold is ___ than silver.', ['expensiver', 'more expensive', 'most expensive'], 1),
+      mc('My cooking is ___ than yours!', ['badder', 'worse', 'worst'], 1),
+      mc('He is as old ___ me.', ['than', 'as', 'like'], 1),
+      fill('Today is much ___ (hot) than yesterday.', 'hotter'),
+      mc('"Bu çanta o kadar pahalı değil." →', ["This bag isn't as expensive as that one.", "This bag isn't expensive than that one.", "This bag is less expensive as that one."], 0),
+      order('than / older / is / my sister / me', 'My sister is older than me', 'Ablam benden büyük.'),
+    ],
+  },
+  {
+    id: 'superlatives',
+    lvl: 'A2',
+    title: 'En üstünlük',
+    en: 'the biggest / the most beautiful',
+    sum: 'Bir grubun içinde "en" olanı söylemek.',
+    notes: [
+      {
+        h: 'Kural',
+        b: 'the + -est: the tallest, the biggest, the happiest.\nthe most + uzun sıfat: the most beautiful, the most dangerous.\nDüzensiz: good → the best, bad → the worst, far → the furthest.\nYer bildirirken "in", grup bildirirken "of": the highest mountain in the world, the best day of my life.',
+        ex: [
+          ['It\'s the most delicious cake I\'ve ever eaten.', 'Şimdiye kadar yediğim en lezzetli pasta.'],
+          ['Who is the youngest in your family?', 'Ailende en küçük kim?'],
+        ],
+      },
+    ],
+    qs: [
+      fill('Everest is the ___ (high) mountain in the world.', 'highest'),
+      mc('This is the ___ film I\'ve ever seen.', ['baddest', 'worse', 'worst'], 2),
+      mc('She is the ___ student in our class.', ['most clever', 'cleverest', 'Her ikisi de olur'], 2),
+      fill('It was the ___ (good) day of my life.', 'best'),
+      mc('Russia is the largest country ___ the world.', ['of', 'in', 'on'], 1),
+      fill('That was the ___ (interesting) talk of the conference.', 'most interesting'),
+      order('the / is / which / longest / river', 'Which is the longest river', 'En uzun nehir hangisi?'),
+      mc('"Ailemin en komik üyesi" →', ['the funniest member of my family', 'the most funny member in my family', 'the funnier member of my family'], 0),
+    ],
+  },
+  {
+    id: 'adverbs',
+    lvl: 'A2',
+    title: 'Sıfat mı, zarf mı?',
+    en: 'quick / quickly · good / well',
+    sum: 'İsmi niteleyen sıfat ile fiili niteleyen zarfı ayırt etmek.',
+    notes: [
+      {
+        h: 'Kural',
+        b: 'Sıfat ismi niteler: a careful driver.\nZarf fiili niteler: She drives carefully.\nZarf çoğunlukla sıfat + -ly: slow → slowly, quiet → quietly, easy → easily, terrible → terribly.\nDüzensiz: good → well, fast → fast, hard → hard, late → late. (hardly = neredeyse hiç, lately = son zamanlarda — farklı anlamlar!)',
+        ex: [
+          ['He speaks English well.', 'İyi İngilizce konuşuyor.'],
+          ['You\'re a good speaker.', 'İyi bir konuşmacısın.'],
+        ],
+      },
+      {
+        h: 'Durum fiillerinden sonra sıfat',
+        b: 'be, look, seem, feel, taste, smell, sound fiillerinden sonra sıfat gelir: You look tired. This soup tastes delicious.',
+      },
+    ],
+    qs: [
+      mc('Please drive ___.', ['careful', 'carefully', 'care'], 1),
+      mc('She plays the piano very ___.', ['good', 'well', 'goodly'], 1),
+      mc('This cake smells ___.', ['wonderful', 'wonderfully', 'wonder'], 0),
+      fill('He works very ___ (hard).', 'hard'),
+      fill('The children waited ___ (quiet).', 'quietly'),
+      mc('I can ___ hear you. Speak up! (neredeyse hiç)', ['hard', 'hardly', 'hardy'], 1),
+      mc('Doğru cümle hangisi?', ['She sings beautiful.', 'She sings beautifully.', 'She beautiful sings.'], 1),
+      fill('You look ___ (happy) today!', 'happy'),
+    ],
+  },
+  {
+    id: 'must-have-to',
+    lvl: 'A2',
+    title: 'Zorunluluk',
+    en: "must / have to / mustn't / don't have to",
+    sum: 'Zorunluluk, yasak ve gereksizlik.',
+    notes: [
+      {
+        h: 'must / have to',
+        b: 'İkisi de "zorunda olmak". must → konuşanın kendi fikri, kurallar ve yazılı uyarılar: I must call my mother. Passengers must wear seat belts.\nhave to → dışarıdan gelen zorunluluk: I have to wear a uniform at work.\nGeçmiş ve gelecekte sadece have to: I had to wait. You\'ll have to pay.',
+      },
+      {
+        h: "mustn't ≠ don't have to",
+        b: "mustn't → yasak, yapmamalısın: You mustn't touch that.\ndon't have to → gerek yok, ama istersen yapabilirsin: You don't have to come. (Gelmek zorunda değilsin.)",
+        ex: [
+          ['You mustn\'t use your phone in the exam.', 'Sınavda telefon kullanmamalısın.'],
+          ['It\'s Sunday. I don\'t have to get up early.', 'Bugün pazar. Erken kalkmam gerekmiyor.'],
+        ],
+      },
+    ],
+    tips: ['Bu iki olumsuzu karıştırmak anlamı tamamen değiştirir; en sık yapılan hata budur.'],
+    qs: [
+      mc('You ___ smoke in the hospital. It\'s forbidden.', ["mustn't", "don't have to", "haven't to"], 0),
+      mc("It's free. You ___ pay.", ["mustn't", "don't have to", "must"], 1),
+      mc('Yesterday I ___ work late.', ['must', 'had to', 'have to'], 1),
+      fill('She ___ to wear glasses for reading. (zorunda, geniş zaman)', 'has'),
+      fill('___ you have to work on Saturdays? (soru)', 'Do'),
+      mc('"Bunu unutmamalıyım." →', ["I mustn't forget this.", "I don't have to forget this.", 'I must not to forget this.'], 0),
+      order('have / to / will / you / wait', 'You will have to wait', 'Beklemek zorunda kalacaksın.'),
+      mc('All visitors ___ sign in at reception. (kural)', ['must', 'mustn\'t', "don't have to"], 0),
+    ],
+  },
+  {
+    id: 'should',
+    lvl: 'A2',
+    title: 'Tavsiye',
+    en: "should / shouldn't / ought to",
+    sum: 'Öneride bulunmak ve fikir sormak.',
+    notes: [
+      {
+        h: 'Kuruluşu',
+        b: 'should + yalın fiil: You should see a doctor.\nOlumsuz: You shouldn\'t eat so much sugar.\nSoru: Should I tell her? What should we do?\nAynı anlamda daha resmi: ought to (You ought to rest.)',
+        ex: [
+          ['You look tired. You should go to bed early.', 'Yorgun görünüyorsun. Erken yatmalısın.'],
+          ['I think we should leave now.', 'Bence şimdi çıkmalıyız.'],
+        ],
+      },
+      {
+        h: 'Yumuşatma',
+        b: 'I think … should / I don\'t think … should ile tavsiye kibarlaşır.',
+      },
+    ],
+    qs: [
+      mc('You ___ drink more water.', ['should', 'should to', 'shoulds'], 0),
+      mc('He ___ drive so fast. It\'s dangerous.', ["shouldn't", "mustn't to", "doesn't should"], 0),
+      fill('What ___ I wear to the interview?', 'should'),
+      mc("I don't think you ___ buy that phone.", ['should', "shouldn't", 'ought'], 0, '"I don\'t think" zaten olumsuz.'),
+      fill('You ought ___ apologise.', 'to'),
+      order('should / we / a taxi / take', 'We should take a taxi', 'Taksiye binmeliyiz.'),
+      mc('"Ona söylemeli miyim?" →', ['Should I tell her?', 'Do I should tell her?', 'I should tell her?'], 0),
+      mc('Hangisi tavsiye?', ['You must wear a helmet. (kanun)', 'You should try the soup here.', 'You have to show your passport.'], 1),
+    ],
+  },
+  {
+    id: 'verb-ing-to',
+    lvl: 'A2',
+    title: 'Fiilden sonra -ing mi, to mu?',
+    en: 'enjoy doing / want to do',
+    sum: 'Bazı fiillerden sonra -ing, bazılarından sonra to + fiil gelir.',
+    notes: [
+      {
+        h: '-ing alan fiiller',
+        b: 'enjoy, finish, mind, avoid, suggest, keep, practise, imagine, miss, give up, can\'t stand, feel like:\nI enjoy cooking. Would you mind waiting? He kept talking.',
+      },
+      {
+        h: 'to + fiil alanlar',
+        b: 'want, need, decide, hope, plan, promise, agree, refuse, learn, forget, manage, offer, would like:\nShe decided to leave. I\'d like to help.',
+      },
+      {
+        h: 'İkisi de olur',
+        b: 'like, love, hate, start, begin, prefer: I like swimming / I like to swim. (Anlam neredeyse aynı.)\nEdatlardan sonra hep -ing: I\'m good at drawing. Thank you for helping.',
+      },
+    ],
+    qs: [
+      mc('I enjoy ___ in the rain.', ['walk', 'to walk', 'walking'], 2),
+      mc('We decided ___ a taxi.', ['taking', 'to take', 'take'], 1),
+      mc('Would you mind ___ the door?', ['to close', 'closing', 'close'], 1),
+      fill('She promised ___ (call) me.', 'to call'),
+      fill('He gave up ___ (smoke) last year.', 'smoking'),
+      mc("I'm interested in ___ photography.", ['learn', 'to learn', 'learning'], 2),
+      order('to / I / learn / want / Spanish', 'I want to learn Spanish', 'İspanyolca öğrenmek istiyorum.'),
+      mc('Doğru cümle hangisi?', ['I finished to read the book.', 'I finished reading the book.', 'I finished read the book.'], 1),
+    ],
+  },
+  {
+    id: 'first-conditional',
+    lvl: 'A2',
+    title: 'Gerçek koşul',
+    en: 'If + present, will (First Conditional)',
+    sum: 'Gelecekte gerçekleşmesi mümkün durumlar ve sonuçları.',
+    notes: [
+      {
+        h: 'Kalıp',
+        b: 'If + present simple, will + fiil.\nIf it rains, we\'ll stay at home. (Yağmur yağarsa evde kalırız.)\nYan cümle sonra da gelebilir; o zaman virgül gerekmez: We\'ll stay at home if it rains.',
+        ex: [
+          ['If you study, you\'ll pass the exam.', 'Çalışırsan sınavı geçersin.'],
+          ['If I see him, I\'ll tell him.', 'Onu görürsem söylerim.'],
+        ],
+      },
+      {
+        h: 'unless',
+        b: 'unless = if … not (… -mezse): You\'ll be late unless you hurry. (Acele etmezsen geç kalacaksın.)',
+      },
+      {
+        h: 'Genel doğrular (zero conditional)',
+        b: 'Her zaman doğru olan sonuçlar için iki tarafta da present simple: If you heat ice, it melts.',
+      },
+    ],
+    tips: ['If\'li tarafa will gelmez: If it will rain YANLIŞ.'],
+    qs: [
+      mc('If you ___ now, you\'ll catch the bus.', ['leave', 'will leave', 'left'], 0),
+      mc('If she calls, I ___ you.', ['tell', "'ll tell", 'told'], 1),
+      fill("We'll miss the train ___ we hurry. (-mezsek)", 'unless'),
+      fill("If it ___ (be) sunny tomorrow, we'll go to the beach.", 'is'),
+      mc('If you mix red and white, you ___ pink.', ['get', 'will got', 'got'], 0),
+      order("if / you / I'll / help / ask", "I'll help if you ask", 'Sorarsan yardım ederim.'),
+      mc('"Erken yatmazsan yorgun olacaksın." →', ["If you don't go to bed early, you'll be tired.", "If you won't go to bed early, you're tired.", 'Unless you go to bed early, you are tired tomorrow will.'], 0),
+      fill("If I ___ (not / finish) this today, I'll do it tomorrow.", ["don't finish", 'do not finish']),
+    ],
+  },
+  {
+    id: 'too-enough',
+    lvl: 'A2',
+    title: 'Çok fazla ve yeterli',
+    en: 'too / enough · so / such',
+    sum: 'Bir şeyin fazla ya da yeterli olduğunu söylemek; vurgulamak.',
+    notes: [
+      {
+        h: 'too',
+        b: 'too + sıfat = gereğinden fazla (olumsuz anlam): This coffee is too hot to drink.\ntoo much (sayılamayan) / too many (sayılabilen): too much noise, too many people.',
+      },
+      {
+        h: 'enough',
+        b: 'sıfat + enough: Is it warm enough? / enough + isim: We don\'t have enough chairs.\nKalıp: (not) … enough to do: He isn\'t old enough to drive.',
+        ex: [['The bag was too heavy for me to carry.', 'Çanta taşıyamayacağım kadar ağırdı.']],
+      },
+      {
+        h: 'so / such',
+        b: 'so + sıfat: It was so cold! / such + (a) sıfat + isim: It was such a cold day!\nSonuç bildirmek için: It was so cold that we stayed in.',
+      },
+    ],
+    qs: [
+      mc('I can\'t reach the shelf. I\'m not ___.', ['tall enough', 'enough tall', 'too tall'], 0),
+      mc('There are ___ cars in the city centre.', ['too much', 'too many', 'enough many'], 1),
+      mc('This box is ___ heavy to lift.', ['too', 'enough', 'so much'], 0),
+      fill("We don't have ___ time. (yeterli)", 'enough'),
+      mc('It was ___ a beautiful day!', ['so', 'such', 'too'], 1),
+      fill('The film was ___ boring that I fell asleep.', 'so'),
+      order('enough / is / big / the room', 'The room is big enough', 'Oda yeterince büyük.'),
+      mc('"Çok fazla şeker yiyorsun." →', ['You eat too many sugar.', 'You eat too much sugar.', 'You eat enough sugar too.'], 1),
+    ],
+  },
+];

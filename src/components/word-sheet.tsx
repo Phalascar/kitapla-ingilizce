@@ -1,10 +1,13 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { Button, LevelBadge, Row } from '@/components/ui';
+import { WordSenses } from '@/components/word-details';
 import { MaxContentWidth } from '@/constants/theme';
 import { AiError, explainWord, type Explanation } from '@/lib/ai';
 import type { Level, WordInfo } from '@/lib/data';
+import { entryMeaning, useDictEntry } from '@/lib/dictionary';
 import { speak } from '@/lib/speech';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -41,7 +44,9 @@ export function WordSheet({
   const theme = useTheme();
   const [custom, setCustom] = useState('');
   const [ai, setAi] = useState<AiState>({ status: 'idle' });
-  const isName = !info.meaning && /^[A-Z]/.test(raw);
+  // ayrıntılı sözlük maddesi (çekimler, türler) arkadan yüklenir
+  const { entry } = useDictEntry(info.meaning ? info.lemma : raw);
+  const isName = !info.meaning && !entry && /^[A-Z]/.test(raw);
   const aiResult = ai.status === 'done' ? ai.result : null;
 
   // panel açılınca kelimeyi sesli oku (her kelime için panel yeniden oluşturulur: key)
@@ -60,7 +65,8 @@ export function WordSheet({
   }
 
   // deftere: elle yazılan > yapay zekânın bu cümledeki anlamı > sözlük anlamı
-  const meaningToSave = custom.trim() || aiResult?.meaning || info.meaning || '';
+  const meaningToSave = custom.trim() || aiResult?.meaning || (entry ? entryMeaning(entry) : '') || info.meaning || '';
+  const wordLevel = entry?.l ?? info.level;
 
   return (
     <View
@@ -70,20 +76,26 @@ export function WordSheet({
         <Row style={{ justifyContent: 'space-between' }}>
           <Row style={{ flex: 1, flexWrap: 'wrap' }}>
             <Text style={[styles.word, { color: theme.text }]}>{isName ? raw : info.word}</Text>
-            {info.level ? <LevelBadge level={info.level} /> : null}
+            {wordLevel ? <LevelBadge level={wordLevel} /> : null}
           </Row>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Kapat">
             <Text style={{ fontSize: 22, color: theme.textSecondary }}>✕</Text>
           </Pressable>
         </Row>
 
-        {info.lemma !== info.word && info.meaning ? (
+        {entry && entry.w !== info.word ? (
+          <Text style={{ color: theme.textSecondary }}>
+            Sözlükteki hali: <Text style={{ fontWeight: '700', color: theme.text }}>{entry.w}</Text>
+          </Text>
+        ) : !entry && info.lemma !== info.word && info.meaning ? (
           <Text style={{ color: theme.textSecondary }}>
             Sözlükteki hali: <Text style={{ fontWeight: '700', color: theme.text }}>{info.lemma}</Text>
           </Text>
         ) : null}
 
-        {info.meaning ? (
+        {entry ? (
+          <WordSenses entry={entry} compact />
+        ) : info.meaning ? (
           <Text style={[styles.meaning, { color: theme.text }]}>{info.meaning}</Text>
         ) : (
           <View style={{ gap: 6 }}>
@@ -111,9 +123,19 @@ export function WordSheet({
           {sentence}
         </Text>
 
-        {ai.status === 'idle' ? (
-          <Button label="✨ Bu cümlede ne demek?" variant="secondary" small onPress={askAi} />
-        ) : null}
+        <Row style={{ flexWrap: 'wrap' }}>
+          {entry ? (
+            <Button
+              label="📖 Sözlükte aç"
+              variant="secondary"
+              small
+              onPress={() => router.push({ pathname: '/word/[w]', params: { w: entry.w } })}
+            />
+          ) : null}
+          {ai.status === 'idle' ? (
+            <Button label="✨ Bu cümlede ne demek?" variant="secondary" small onPress={askAi} />
+          ) : null}
+        </Row>
 
         {ai.status === 'loading' ? (
           <Row style={[styles.aiBox, { backgroundColor: theme.tintSoft }]}>

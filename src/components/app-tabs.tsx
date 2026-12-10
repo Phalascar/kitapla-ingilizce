@@ -25,9 +25,13 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Kelimeler</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="character.book.closed.fill" md="menu_book" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Label>Profil</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.crop.circle.fill" md="person" />
+      <NativeTabs.Trigger name="study">
+        <NativeTabs.Trigger.Label>Çalış</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="graduationcap.fill" md="school" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="games">
+        <NativeTabs.Trigger.Label>Oyunlar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="gamecontroller.fill" md="sports_esports" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

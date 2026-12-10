@@ -2,16 +2,48 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { Level } from './data';
+import { afterLesson, afterReview, type LessonProgress } from './grammar';
+import { pickQuests, QUESTS, type QuestKey } from './quests';
 import { newCard, reviewCard, type Card, type Grade } from './srs';
 
 const STORAGE_KEY = 'kitapla-ingilizce:v1';
 
-/** Günlük görev hedefleri */
-export const GOALS = { pages: 5, words: 3, reviews: 5 } as const;
-export const XP = { page: 1, word: 2, review: 1, book: 10, day: 20 } as const;
+/** Eski ekranlar için: temel görev hedefleri */
+export const GOALS = { pages: QUESTS.pages.goal, words: QUESTS.words.goal, reviews: QUESTS.reviews.goal } as const;
+export const XP = { page: 1, word: 2, review: 1, book: 10, day: 20, lesson: 15, grammar: 1, node: 10, toefl: 8 } as const;
 
-export type DayStats = { date: string; pages: number; words: number; reviews: number; completed: boolean };
+export type DayStats = {
+  date: string;
+  pages: number;
+  words: number;
+  reviews: number;
+  /** oynanan oyun */
+  games: number;
+  /** çözülen gramer hatırlatma sorusu */
+  grammar: number;
+  /** bitirilen gramer dersi */
+  lessons: number;
+  /** yapılan TOEFL alıştırması */
+  toefl: number;
+  /** haritada tamamlanan durak */
+  path: number;
+  /** bugünün görevleri (gün başında seçilir) */
+  quests: QuestKey[];
+  completed: boolean;
+};
 export type BookProgress = { page: number; finished: boolean; lastOpened: number };
+export type GameStats = { best: number; plays: number; last: number };
+export type Settings = {
+  /** günlük hatırlatma bildirimi */
+  reminder: boolean;
+  hour: number;
+  minute: number;
+  /** gramer günü: 0 Pazar … 6 Cumartesi */
+  grammarDay: number;
+};
+
+/** Bir oyundan kazanılabilecek en fazla XP (puan kasılmasın) */
+export const MAX_GAME_XP = 30;
 
 export type AppState = {
   version: 1;
@@ -25,7 +57,17 @@ export type AppState = {
   words: Record<string, Card>;
   books: Record<string, BookProgress>;
   lastBookId: string | null;
+  games: Record<string, GameStats>;
+  /** gramer dersleri: ilerleme ve aralıklı tekrar */
+  grammar: Record<string, LessonProgress>;
+  /** haritada tamamlanan duraklar (zaman damgası) */
+  path: Record<string, number>;
+  /** günlük oyunların son oynandığı gün */
+  daily: Record<string, string>;
+  settings: Settings;
 };
+
+export const DEFAULT_SETTINGS: Settings = { reminder: false, hour: 20, minute: 0, grammarDay: 6 };
 
 export function dateKey(d = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -38,8 +80,26 @@ function yesterdayKey(): string {
   return dateKey(d);
 }
 
-function emptyDay(): DayStats {
-  return { date: dateKey(), pages: 0, words: 0, reviews: 0, completed: false };
+function emptyDay(s?: Pick<AppState, 'settings' | 'words' | 'grammar'>): DayStats {
+  const date = dateKey();
+  return {
+    date,
+    pages: 0,
+    words: 0,
+    reviews: 0,
+    games: 0,
+    grammar: 0,
+    lessons: 0,
+    toefl: 0,
+    path: 0,
+    quests: pickQuests({
+      date,
+      grammarDay: s?.settings.grammarDay ?? DEFAULT_SETTINGS.grammarDay,
+      deckSize: s ? Object.keys(s.words).length : 0,
+      lessonsDone: s ? Object.values(s.grammar).filter((p) => p.done).length : 0,
+    }),
+    completed: false,
+  };
 }
 
 function initialState(): AppState {
@@ -55,18 +115,30 @@ function initialState(): AppState {
     words: {},
     books: {},
     lastBookId: null,
+    games: {},
+    grammar: {},
+    path: {},
+    daily: {},
+    settings: DEFAULT_SETTINGS,
   };
 }
 
-/** Gün değiştiyse günlük sayaçları sıfırla. */
+/** Gün değiştiyse günlük sayaçları sıfırla ve yeni görevleri seç. */
 function rollover(s: AppState): AppState {
-  return s.today.date === dateKey() ? s : { ...s, today: emptyDay() };
+  return s.today.date === dateKey() ? s : { ...s, today: emptyDay(s) };
 }
 
-/** Üç görev de bittiyse günü tamamla, seriyi ve XP'yi güncelle. */
+export function questProgress(t: DayStats): { key: QuestKey; value: number; goal: number; done: boolean }[] {
+  return t.quests.map((key) => {
+    const goal = QUESTS[key].goal;
+    return { key, value: t[key], goal, done: t[key] >= goal };
+  });
+}
+
+/** Bütün görevler bittiyse günü tamamla, seriyi ve XP'yi güncelle. */
 function checkDay(s: AppState): AppState {
   const t = s.today;
-  if (t.completed || t.pages < GOALS.pages || t.words < GOALS.words || t.reviews < GOALS.reviews) return s;
+  if (t.completed || !questProgress(t).every((q) => q.done)) return s;
   const today = dateKey();
   const streak = s.lastCompleteDate === yesterdayKey() ? s.streak + 1 : s.lastCompleteDate === today ? s.streak : 1;
   return {
@@ -84,6 +156,23 @@ export function currentStreak(s: AppState): number {
   return s.lastCompleteDate === dateKey() || s.lastCompleteDate === yesterdayKey() ? s.streak : 0;
 }
 
+/** Eski kayıtları yeni alanlarla tamamlar. */
+function migrate(saved: AppState): AppState {
+  const base = initialState();
+  const s: AppState = {
+    ...base,
+    ...saved,
+    grammar: saved.grammar ?? {},
+    path: saved.path ?? {},
+    daily: saved.daily ?? {},
+    settings: { ...DEFAULT_SETTINGS, ...saved.settings },
+  };
+  if (s.today.date !== dateKey()) return { ...s, today: emptyDay(s) };
+  const fresh = emptyDay(s);
+  // eski kayıtta bugünün görev listesi yoksa eski üç görev geçerli olsun
+  return { ...s, today: { ...fresh, ...saved.today, quests: saved.today.quests ?? ['pages', 'words', 'reviews'] } };
+}
+
 type Actions = {
   setLevel: (level: Level) => void;
   addWord: (lemma: string, meaning: string, example?: string, bookId?: string) => void;
@@ -92,6 +181,17 @@ type Actions = {
   openBook: (bookId: string) => void;
   turnPage: (bookId: string, page: number) => void;
   finishBook: (bookId: string) => void;
+  /** oyun bitince skoru kaydeder ve XP verir; günlük oyunlarda günü işaretler */
+  recordGame: (gameId: string, score: number, xp: number, opts?: { daily?: boolean }) => void;
+  /** gramer dersi bitti (score: 0–1) */
+  finishLesson: (lessonId: string, score: number) => void;
+  /** gramer hatırlatma sorusu cevaplandı */
+  answerGrammar: (lessonId: string, correct: boolean) => void;
+  /** haritada bir durak tamamlandı */
+  completeNode: (nodeId: string) => void;
+  /** TOEFL alıştırması bitti (score: 0–100) */
+  recordToefl: (task: string, score: number) => void;
+  setSettings: (patch: Partial<Settings>) => void;
   resetAll: () => void;
 };
 
@@ -110,7 +210,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (raw) {
           const saved = JSON.parse(raw) as AppState;
-          if (saved.version === 1) setState(rollover({ ...initialState(), ...saved }));
+          if (saved.version === 1) setState(migrate(saved));
         }
       })
       .catch(() => {})
@@ -192,6 +292,64 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             today: { ...s.today, pages: s.today.pages + 1 },
             xp: s.xp + XP.page + (prev.finished ? 0 : XP.book),
           };
+        }),
+      recordGame: (gameId, score, xp, opts) =>
+        update((s) => {
+          const prev = s.games[gameId] ?? { best: 0, plays: 0, last: 0 };
+          return {
+            ...s,
+            games: { ...s.games, [gameId]: { best: Math.max(prev.best, score), plays: prev.plays + 1, last: score } },
+            daily: opts?.daily ? { ...s.daily, [gameId]: s.today.date } : s.daily,
+            today: { ...s.today, games: s.today.games + 1 },
+            xp: s.xp + Math.max(0, Math.min(MAX_GAME_XP, Math.round(xp))),
+          };
+        }),
+      finishLesson: (lessonId, score) =>
+        update((s) => {
+          const prev = s.grammar[lessonId];
+          return {
+            ...s,
+            grammar: { ...s.grammar, [lessonId]: afterLesson(prev, score) },
+            today: { ...s.today, lessons: s.today.lessons + 1 },
+            xp: s.xp + (prev?.done ? 3 : XP.lesson),
+          };
+        }),
+      answerGrammar: (lessonId, correct) =>
+        update((s) => {
+          const prev = s.grammar[lessonId];
+          if (!prev) return s;
+          return {
+            ...s,
+            grammar: { ...s.grammar, [lessonId]: afterReview(prev, correct) },
+            today: { ...s.today, grammar: s.today.grammar + 1 },
+            xp: s.xp + (correct ? XP.grammar : 0),
+          };
+        }),
+      completeNode: (nodeId) =>
+        update((s) => ({
+          ...s,
+          path: { ...s.path, [nodeId]: s.path[nodeId] ?? Date.now() },
+          today: { ...s.today, path: s.today.path + 1 },
+          xp: s.xp + (s.path[nodeId] ? 2 : XP.node),
+        })),
+      recordToefl: (task, score) =>
+        update((s) => {
+          const id = `toefl-${task}`;
+          const prev = s.games[id] ?? { best: 0, plays: 0, last: 0 };
+          return {
+            ...s,
+            games: { ...s.games, [id]: { best: Math.max(prev.best, score), plays: prev.plays + 1, last: score } },
+            today: { ...s.today, toefl: s.today.toefl + 1 },
+            xp: s.xp + XP.toefl,
+          };
+        }),
+      setSettings: (patch) =>
+        update((s) => {
+          const settings = { ...s.settings, ...patch };
+          // gramer günü değişince bugünün görevleri de yeniden seçilir (ilerleme korunur)
+          const today =
+            patch.grammarDay !== undefined && !s.today.completed ? { ...s.today, quests: emptyDay({ ...s, settings }).quests } : s.today;
+          return { ...s, settings, today };
         }),
       resetAll: () => setState(initialState()),
     }),

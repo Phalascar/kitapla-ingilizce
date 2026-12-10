@@ -78,10 +78,9 @@ const easyLevels = new Set(['A1', 'A2']);
 
 for (const e of catalog) {
   const lic = (e.lisans ?? '').replace(/[[\]]/g, '').trim();
-  if (!e.dosya) {
-    books.push({ id: e.id, t: e.baslik, lvl: e.seviye, src: 'gutenberg', by: e.yazar ?? undefined, lic, url: e.orijinalSayfa, locked: true });
-    continue;
-  }
+  // metni olmayan (yalnızca katalogda duran) Gutenberg kitapları uygulamaya alınmaz;
+  // resimli klasikler scripts/build-classics.mts ile ayrıca üretilir
+  if (!e.dosya) continue;
   const md = read(join('icerik', e.dosya));
   const body = md.replace(/^# .*$/m, '').replace(/^\* License:[\s\S]*$/m, '');
   const pages = body

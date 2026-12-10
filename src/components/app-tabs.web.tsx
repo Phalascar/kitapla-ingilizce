@@ -21,8 +21,11 @@ export default function AppTabs() {
           <TabTrigger name="words" href="/words" asChild>
             <TabButton icon="🗂️">Kelimeler</TabButton>
           </TabTrigger>
-          <TabTrigger name="profile" href="/profile" asChild>
-            <TabButton icon="👤">Profil</TabButton>
+          <TabTrigger name="study" href="/study" asChild>
+            <TabButton icon="🎓">Çalış</TabButton>
+          </TabTrigger>
+          <TabTrigger name="games" href="/games" asChild>
+            <TabButton icon="🎮">Oyunlar</TabButton>
           </TabTrigger>
         </BottomBar>
       </TabList>

@@ -3,17 +3,26 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { syncReminders } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
 function AppStack() {
-  const { ready } = useStore();
+  const { ready, state } = useStore();
+  const { reminder, hour, minute, grammarDay } = state.settings;
+  const completed = state.today.completed;
 
   // kayıtlı ilerleme yüklenince açılış ekranını kapat
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  // hatırlatma bildirimlerini her açılışta ve ayar değişince yeniden kur
+  useEffect(() => {
+    if (!ready) return;
+    syncReminders({ reminder, hour, minute, grammarDay }, completed).catch(() => {});
+  }, [ready, reminder, hour, minute, grammarDay, completed]);
 
   if (!ready) return null;
   return (
@@ -22,6 +31,16 @@ function AppStack() {
       <Stack.Screen name="book/[id]" />
       <Stack.Screen name="review" />
       <Stack.Screen name="test" />
+      <Stack.Screen name="games/[game]" />
+      <Stack.Screen name="word/[w]" />
+      <Stack.Screen name="grammar/index" />
+      <Stack.Screen name="grammar/[id]" />
+      <Stack.Screen name="grammar/review" />
+      <Stack.Screen name="path/index" />
+      <Stack.Screen name="path/[node]" />
+      <Stack.Screen name="toefl/index" />
+      <Stack.Screen name="toefl/[task]" />
+      <Stack.Screen name="profile" />
     </Stack>
   );
 }

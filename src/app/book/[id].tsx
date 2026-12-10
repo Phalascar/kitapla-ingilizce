@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CoverArt, PageImageView } from '@/components/book-cover';
 import { Body, Button, Card, LevelBadge, ProgressBar, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { WordSheet } from '@/components/word-sheet';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
-import { getBook, getPages, lookupWord, sentenceWith, SOURCE_NAMES, type Book } from '@/lib/data';
+import { getBook, lookupWord, otherEditions, sentenceWith, SOURCE_NAMES, type Book, type Page } from '@/lib/data';
 import { splitWords } from '@/lib/lemma';
 import { speak, stopSpeaking } from '@/lib/speech';
 import { useStore } from '@/lib/store';
+import { usePages } from '@/hooks/use-pages';
 import { useTheme } from '@/hooks/use-theme';
 
 type Phase = 'intro' | 'read' | 'done';
@@ -28,10 +30,42 @@ function Credits({ book }: { book: Book }) {
       <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19 }}>{parts.join(' · ')}</Text>
       {book.url ? (
         <Pressable onPress={() => Linking.openURL(book.url!)}>
-          <Text style={{ color: theme.tint, fontSize: 13, fontWeight: '600' }}>Resimli orijinal kitabı aç ↗</Text>
+          <Text style={{ color: theme.tint, fontSize: 13, fontWeight: '600' }}>
+            {book.cls ? 'Project Gutenberg’deki orijinal baskıyı aç ↗' : 'Resimli orijinal kitabı aç ↗'}
+          </Text>
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+/** Aynı eserin başka seviyelerdeki baskıları */
+function Editions({ book }: { book: Book }) {
+  const theme = useTheme();
+  const others = otherEditions(book);
+  if (!others.length) return null;
+  return (
+    <Card>
+      <SectionTitle>📚 Bu kitabın diğer seviyeleri</SectionTitle>
+      <Body muted>Aynı hikâye; daha kolay ya da daha zor bir dille. Seviyene uygun olanı seç.</Body>
+      {others.map((b) => (
+        <Pressable
+          key={b.id}
+          onPress={() => router.replace({ pathname: '/book/[id]', params: { id: b.id } })}
+          style={({ pressed }) => [styles.chapterRow, { borderColor: theme.border }, pressed && { opacity: 0.6 }]}>
+          <LevelBadge level={b.lvl} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700' }} numberOfLines={2}>
+              {b.t}
+            </Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
+              {b.p} sayfa · {b.w} kelime
+            </Text>
+          </View>
+          <Text style={{ color: theme.tint, fontWeight: '800' }}>›</Text>
+        </Pressable>
+      ))}
+    </Card>
   );
 }
 
@@ -39,7 +73,8 @@ export default function BookScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const book = getBook(id);
-  const pages = useMemo(() => getPages(id), [id]);
+  const loadedPages = usePages(id);
+  const pages = useMemo(() => loadedPages ?? [], [loadedPages]);
   const { state, openBook, turnPage, finishBook, addWord, removeWord } = useStore();
   const saved = state.books[id];
   const startPage = saved && !saved.finished ? Math.min(saved.page, Math.max(0, pages.length - 1)) : 0;
@@ -48,9 +83,16 @@ export default function BookScreen() {
   const [pageIdx, setPageIdx] = useState(startPage);
   const [selected, setSelected] = useState<{ raw: string; index: number } | null>(null);
   const [sheetHeight, setSheetHeight] = useState(300);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  // bölüm listesi (romanlar ve masal derlemeleri için)
+  const chapters = useMemo(
+    () => pages.flatMap((p, i) => (p.h ? [{ title: p.h, page: i }] : [])),
+    [pages],
+  );
 
   useEffect(() => {
-    if (book && !book.locked) openBook(book.id);
+    if (book) openBook(book.id);
     return () => stopSpeaking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -64,6 +106,17 @@ export default function BookScreen() {
     [book],
   );
 
+  if (book && !loadedPages) {
+    return (
+      <Screen tabBar={false}>
+        <View style={{ paddingTop: 80, alignItems: 'center', gap: 12 }}>
+          <ActivityIndicator color={theme.tint} />
+          <Body muted>Kitap açılıyor…</Body>
+        </View>
+      </Screen>
+    );
+  }
+
   if (!book || pages.length === 0) {
     return (
       <Screen tabBar={false}>
@@ -73,18 +126,35 @@ export default function BookScreen() {
     );
   }
 
-  const page = pages[pageIdx] ?? '';
-  const parts = splitWords(page);
+  const page: Page = pages[pageIdx] ?? { t: '' };
+  const parts = splitWords(page.t);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+  // resimli çocuk kitaplarında iri, romanlarda rahat okunur yazı
+  const textStyle = !book.cls
+    ? styles.textLarge
+    : book.lvl === 'A1' || book.lvl === 'A2'
+      ? styles.textMedium
+      : styles.textNovel;
+
+  const goTo = (idx: number) => {
+    setPageIdx(idx);
+    turnPage(book.id, idx);
+    setPhase('read');
+  };
 
   // ---------- Giriş ----------
   if (phase === 'intro') {
     return (
       <Screen tabBar={false}>
         <Button label="← Geri" variant="ghost" small style={{ alignSelf: 'flex-start' }} onPress={close} />
+        {book.cover ? (
+          <View style={{ alignItems: 'center' }}>
+            <CoverArt book={book} width={200} height={260} />
+          </View>
+        ) : null}
         <Row style={{ alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <Title sub={`${pages.length} sayfa · ${book.w} kelime`}>{book.t}</Title>
+            <Title sub={[book.by, `${pages.length} sayfa · ${book.w} kelime`].filter(Boolean).join(' · ')}>{book.t}</Title>
           </View>
           <LevelBadge level={book.lvl} large />
         </Row>
@@ -112,16 +182,24 @@ export default function BookScreen() {
           label={startPage > 0 ? `Kaldığın yerden devam et (sayfa ${startPage + 1})` : 'Okumaya başla'}
           onPress={() => setPhase('read')}
         />
-        {startPage > 0 && (
-          <Button
-            label="Baştan başla"
-            variant="ghost"
-            onPress={() => {
-              setPageIdx(0);
-              setPhase('read');
-            }}
-          />
+        {startPage > 0 && <Button label="Baştan başla" variant="ghost" onPress={() => goTo(0)} />}
+        {chapters.length >= 3 && (
+          <Card>
+            <SectionTitle>Bölümler</SectionTitle>
+            {chapters.map((c) => (
+              <Pressable
+                key={c.page}
+                onPress={() => goTo(c.page)}
+                style={({ pressed }) => [styles.chapterRow, { borderColor: theme.border }, pressed && { opacity: 0.6 }]}>
+                <Text style={{ color: theme.text, fontSize: 15, flex: 1 }} numberOfLines={2}>
+                  {c.title}
+                </Text>
+                <Text style={{ color: theme.textSecondary, fontSize: 13 }}>s. {c.page + 1}</Text>
+              </Pressable>
+            ))}
+          </Card>
         )}
+        <Editions book={book} />
         <Credits book={book} />
       </Screen>
     );
@@ -162,6 +240,7 @@ export default function BookScreen() {
   const next = () => {
     setSelected(null);
     stopSpeaking();
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     if (pageIdx < pages.length - 1) {
       turnPage(book.id, pageIdx + 1);
       setPageIdx(pageIdx + 1);
@@ -173,6 +252,7 @@ export default function BookScreen() {
   const prev = () => {
     setSelected(null);
     stopSpeaking();
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     if (pageIdx > 0) {
       turnPage(book.id, pageIdx - 1);
       setPageIdx(pageIdx - 1);
@@ -193,14 +273,16 @@ export default function BookScreen() {
           </Text>
           <ProgressBar value={(pageIdx + 1) / pages.length} />
         </View>
-        <Pressable onPress={() => speak(page, 0.85)} hitSlop={10} accessibilityLabel="Sayfayı dinle">
+        <Pressable onPress={() => speak(page.t, 0.85)} hitSlop={10} accessibilityLabel="Sayfayı dinle">
           <Text style={{ fontSize: 22 }}>🔊</Text>
         </Pressable>
       </View>
 
       <View style={styles.flex}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.pageWrap}>
-        <Text style={[styles.pageText, { color: theme.text }]}>
+      <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.pageWrap}>
+        {page.h ? <Text style={[styles.chapter, { color: theme.text }]}>{page.h}</Text> : null}
+        {page.img ? <PageImageView img={page.img} /> : null}
+        <Text style={[styles.pageText, textStyle, { color: theme.text }]}>
           {parts.map((p, i) => {
             if (!p.isWord) return p.text;
             const lemma = lookupWord(p.text).lemma;
@@ -228,10 +310,10 @@ export default function BookScreen() {
           key={`${pageIdx}-${selected.index}`}
           info={selInfo}
           raw={selected.raw}
-          sentence={sentenceWith(page, selected.raw)}
+          sentence={sentenceWith(page.t, selected.raw)}
           level={state.level ?? undefined}
           inDeck={!!state.words[selInfo.lemma]}
-          onAdd={(meaning) => addWord(selInfo.lemma, meaning, sentenceWith(page, selected.raw), book.id)}
+          onAdd={(meaning) => addWord(selInfo.lemma, meaning, sentenceWith(page.t, selected.raw), book.id)}
           onRemove={() => removeWord(selInfo.lemma)}
           onClose={() => setSelected(null)}
           onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
@@ -267,9 +349,21 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.five,
+    paddingTop: Spacing.four,
+    gap: Spacing.four,
   },
-  pageText: { fontSize: 26, lineHeight: 42, fontFamily: Fonts?.serif },
+  pageText: { fontFamily: Fonts?.serif },
+  textLarge: { fontSize: 26, lineHeight: 42 },
+  textMedium: { fontSize: 23, lineHeight: 37 },
+  textNovel: { fontSize: 20, lineHeight: 33 },
+  chapter: { fontSize: 22, fontWeight: '800', fontFamily: Fonts?.serif, textAlign: 'center' },
+  chapterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   footer: {
     flexDirection: 'row',
     gap: 12,
