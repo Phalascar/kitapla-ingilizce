@@ -220,8 +220,8 @@ export default function ProfileScreen() {
         </Body>
         {Object.keys(VOICE).length > 0 ? (
           <Body muted style={styles.small}>
-            Kayıtlı İngilizce sesler ElevenLabs (elevenlabs.io) ile üretilmiştir. Kaydı olmayan metinleri telefonun kendi
-            okuma motoru okur.
+            Gramer videolarının anlatımı ve diğer kayıtlı sesler ElevenLabs (elevenlabs.io) ile üretilmiştir. Kaydı olmayan
+            metinleri telefonun kendi okuma motoru okur.
           </Body>
         ) : null}
       </Card>

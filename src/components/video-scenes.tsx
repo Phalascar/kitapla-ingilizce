@@ -1,5 +1,6 @@
-// Gramer videolarının sahneleri: başlık, kalıp, tablo, örnek, dönüşüm, sık hata, soru.
-// Hepsi reanimated giriş animasyonlarıyla "motion graphics" gibi akar; ses kullanılmaz.
+// Gramer videolarının sahneleri: başlık, liste, kalıp, tablo, baloncuklar, örnek, dönüşüm,
+// sık hata, soru. Hepsi reanimated giriş animasyonlarıyla "motion graphics" gibi akar.
+// Seslendirme oynatıcıda (video/[id]); dönüşüm sahnesi sesle eşzamanlı döner.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -22,7 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { MASCOT } from '@/components/ui';
-import type { VScene } from '@/data/grammar-videos';
+import { sentence, type VScene } from '@/data/grammar-videos';
 import { sfx } from '@/lib/sfx';
 import { speak } from '@/lib/speech';
 
@@ -38,11 +39,6 @@ export const STAGE = {
 
 const PUNCT = /^[.?!,]$/;
 const clean = (w: string) => w.replace(/^\*/, '');
-const sentence = (words: string[]) =>
-  words
-    .map(clean)
-    .join(' ')
-    .replace(/ ([.?!,])/g, '$1');
 
 /** Kelimelere kalıcı anahtar ver: aynı kelime iki cümlede aynı anahtarı alır, böylece yer değiştirirken kayar */
 function keyed(words: string[]) {
@@ -124,6 +120,47 @@ function TitleScene({ s, color }: { s: Extract<VScene, { t: 'title' }>; color: s
   );
 }
 
+function ListScene({ s, color }: { s: Extract<VScene, { t: 'list' }>; color: string }) {
+  return (
+    <View style={styles.center}>
+      <Animated.Text entering={FadeInDown.duration(450)} style={styles.listHead}>
+        {s.head}
+      </Animated.Text>
+      <Animated.View entering={FadeIn.delay(250).duration(400)} style={[styles.underline, { backgroundColor: color }]} />
+      <View style={{ gap: 10, width: '100%' }}>
+        {s.items.map(([emoji, text], i) => (
+          <Animated.View key={text} entering={SlideInLeft.delay(500 + i * 900).springify().damping(14)} style={styles.listItem}>
+            <View style={[styles.listBadge, { backgroundColor: `${color}40`, borderColor: color }]}>
+              <Text style={{ fontSize: 22 }}>{emoji}</Text>
+            </View>
+            <Text style={styles.listText}>{text}</Text>
+          </Animated.View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ChipsScene({ s, color }: { s: Extract<VScene, { t: 'chips' }>; color: string }) {
+  return (
+    <View style={styles.center}>
+      <Animated.Text entering={FadeIn.duration(300)} style={styles.kicker}>
+        {s.head.toLocaleUpperCase('tr')}
+      </Animated.Text>
+      <View style={styles.wrapRow}>
+        {s.chips.map((c, i) => (
+          <Animated.View key={c} entering={ZoomIn.delay(300 + i * 320).springify().damping(9)}>
+            <Bouncy delay={i * 180}>
+              <Chip text={c} hi={i % 3 === 0} color={color} />
+            </Bouncy>
+          </Animated.View>
+        ))}
+      </View>
+      <Caption text={s.tr} delay={500 + s.chips.length * 320} />
+    </View>
+  );
+}
+
 function RuleScene({ s, color }: { s: Extract<VScene, { t: 'rule' }>; color: string }) {
   return (
     <View style={styles.center}>
@@ -196,7 +233,7 @@ function Words({ words, color, delay = 0 }: { words: string[]; color: string; de
   );
 }
 
-function ExampleScene({ s, color }: { s: Extract<VScene, { t: 'example' }>; color: string }) {
+function ExampleScene({ s, color, voiced }: { s: Extract<VScene, { t: 'example' }>; color: string; voiced: boolean }) {
   return (
     <View style={styles.center}>
       {s.emoji ? (
@@ -207,23 +244,37 @@ function ExampleScene({ s, color }: { s: Extract<VScene, { t: 'example' }>; colo
         </Animated.View>
       ) : null}
       <Words words={s.words} color={color} delay={300} />
-      <Animated.View entering={FadeIn.delay(500 + s.words.length * 220)}>
-        <Pressable onPress={() => speak(sentence(s.words), 0.85)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cümleyi dinle">
-          <Text style={styles.listen}>🔊 dinle</Text>
-        </Pressable>
-      </Animated.View>
+      {voiced ? null : (
+        <Animated.View entering={FadeIn.delay(500 + s.words.length * 220)}>
+          <Pressable onPress={() => speak(sentence(s.words), 0.85)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cümleyi dinle">
+            <Text style={styles.listen}>🔊 dinle</Text>
+          </Pressable>
+        </Animated.View>
+      )}
       <Caption text={s.tr} delay={600 + s.words.length * 220} />
     </View>
   );
 }
 
-function MorphScene({ s, color, paused }: { s: Extract<VScene, { t: 'morph' }>; color: string; paused: boolean }) {
-  const [changed, setChanged] = useState(false);
+function MorphScene({
+  s,
+  color,
+  paused,
+  flip,
+}: {
+  s: Extract<VScene, { t: 'morph' }>;
+  color: string;
+  paused: boolean;
+  /** seslendirmede dışarıdan: ilk cümle okununca döner */
+  flip?: boolean;
+}) {
+  const [timed, setTimed] = useState(false);
   useEffect(() => {
-    if (changed || paused) return;
-    const t = setTimeout(() => setChanged(true), 1900);
+    if (flip !== undefined || timed || paused) return;
+    const t = setTimeout(() => setTimed(true), 1900);
     return () => clearTimeout(t);
-  }, [changed, paused]);
+  }, [flip, timed, paused]);
+  const changed = flip ?? timed;
   const words = keyed(changed ? s.to : s.from);
   return (
     <View style={styles.center}>
@@ -343,24 +394,34 @@ export function SceneView({
   scene,
   color,
   paused,
+  voiced,
+  beat,
   onQuizDone,
 }: {
   scene: VScene;
   color: string;
   paused: boolean;
+  /** sahne kayıtlı sesle oynuyor */
+  voiced: boolean;
+  /** okunan klibin sırası (sesliyken), yoksa -1 */
+  beat: number;
   onQuizDone: (ok: boolean) => void;
 }) {
   switch (scene.t) {
     case 'title':
       return <TitleScene s={scene} color={color} />;
+    case 'list':
+      return <ListScene s={scene} color={color} />;
+    case 'chips':
+      return <ChipsScene s={scene} color={color} />;
     case 'rule':
       return <RuleScene s={scene} color={color} />;
     case 'table':
       return <TableScene s={scene} color={color} />;
     case 'example':
-      return <ExampleScene s={scene} color={color} />;
+      return <ExampleScene s={scene} color={color} voiced={voiced} />;
     case 'morph':
-      return <MorphScene s={scene} color={color} paused={paused} />;
+      return <MorphScene s={scene} color={color} paused={paused} flip={voiced ? beat >= 1 : undefined} />;
     case 'tip':
       return <TipScene s={scene} color={color} />;
     case 'quiz':
@@ -373,6 +434,10 @@ const styles = StyleSheet.create({
   big: { color: STAGE.text, fontSize: 38, fontWeight: '900', textAlign: 'center' },
   underline: { width: 90, height: 6, borderRadius: 3 },
   caption: { color: STAGE.soft, fontSize: 18, fontWeight: '700', textAlign: 'center', lineHeight: 26 },
+  listHead: { color: STAGE.text, fontSize: 30, fontWeight: '900', textAlign: 'center' },
+  listItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: STAGE.panel, borderRadius: 18, padding: 10, paddingRight: 14 },
+  listBadge: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  listText: { flex: 1, color: STAGE.text, fontSize: 18, fontWeight: '800', lineHeight: 24 },
   kicker: { color: STAGE.soft, fontSize: 13, fontWeight: '900', letterSpacing: 2 },
   titleBadge: { width: 130, height: 130, borderRadius: 65, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 },

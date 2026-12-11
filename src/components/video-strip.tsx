@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LevelBadge } from '@/components/ui';
-import { type GrammarVideo, VIDEOS, videoKey, videoLength } from '@/data/grammar-videos';
+import { type GrammarVideo, VIDEOS, videoKey } from '@/data/grammar-videos';
+import { videoLength } from '@/lib/narrator';
 import { useTheme } from '@/hooks/use-theme';
 import { useStore } from '@/lib/store';
 

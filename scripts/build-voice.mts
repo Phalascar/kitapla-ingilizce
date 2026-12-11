@@ -1,13 +1,14 @@
-// Kayıtlı İngilizce sesler: ElevenLabs ile kelime ve cümleleri küçük MP3'lere çevirir,
-// assets/voice klasörüne koyar ve src/data/voice.ts haritasını yazar. Uygulama bir metni
-// okurken önce bu kayıtlara bakar, yoksa telefonun kendi sesini kullanır.
+// Kayıtlı sesler: ElevenLabs ile gramer videolarının anlatımını (Türkçe + İngilizce),
+// çizgi dersleri ve kelimeleri küçük MP3'lere çevirir, assets/voice klasörüne koyar ve
+// src/data/voice.ts haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar,
+// yoksa telefonun kendi sesini kullanır (gramer videoları kaydı yoksa sessiz oynar).
 //
 //   npm run voice              → yalnızca sayar: kaç metin, kaç karakter, tahmini kredi (kredi harcamaz)
 //   npm run voice -- --go      → eksik kayıtları üretir (ElevenLabs kredisi harcar)
 //   npm run voice -- --map     → yalnızca src/data/voice.ts haritasını yeniden yazar
 //
 // Seçenekler: --max-chars=9000  bu çalıştırmada gönderilecek en fazla karakter
-//             --only=cartoon,pictures,a1  yalnızca bu grupları üret
+//             --only=videos,cartoon,pictures,a1  yalnızca bu grupları üret
 //
 // Anahtar proje klasöründeki .env dosyasından okunur (ELEVENLABS_API_KEY). Anahtar hiçbir
 // yere yazdırılmaz. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı
@@ -18,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { CARTOONS } from '../src/data/cartoons.ts';
+import { narration, VIDEOS } from '../src/data/grammar-videos.ts';
 import { PICTURES } from '../src/data/pictures.ts';
 import { voiceKey } from '../src/lib/voice-key.ts';
 
@@ -32,11 +34,13 @@ const MODEL = 'eleven_flash_v2_5';
 const FORMAT = 'mp3_22050_32';
 /** Flash/Turbo modelleri API'de karakter başına 0,5 kredi */
 const CREDIT_PER_CHAR = 0.5;
-/** ücretsiz planda tercih edilen hazır sesler (sırayla) */
-const PREFERRED = ['Sarah', 'Lily', 'Alice', 'Matilda', 'Jessica', 'Laura', 'Charlotte', 'Rachel'];
+/** eğitim tarzı kadın sesi bulunamazsa tercih edilen hazır kadın sesleri (sırayla) */
+const PREFERRED = ['Alice', 'Sarah', 'Matilda', 'Jessica', 'Lily', 'Laura', 'Charlotte'];
 
-type Group = 'cartoon' | 'pictures' | 'a1';
-type Item = { key: string; text: string; file: string; group: Group };
+type Group = 'videos' | 'cartoon' | 'pictures' | 'a1';
+type Lang = 'en' | 'tr';
+type Item = { key: string; text: string; file: string; group: Group; lang: Lang };
+const GROUPS: Group[] = ['videos', 'cartoon', 'pictures', 'a1'];
 type Manifest = {
   model: string;
   format: string;
@@ -77,22 +81,24 @@ function fileFor(key: string, used: Set<string>): string {
 
 function collect(manifest: Manifest): Item[] {
   const vocab = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'vocab.json'), 'utf8')) as Record<string, string[][]>;
-  const groups: [Group, string[]][] = [
-    // önce çizgi derslerin anlatımı ve kelimeleri, sonra resimli kelimeler, en son A1 listesi
-    ['cartoon', CARTOONS.flatMap((c) => [c.hello[0], ...c.scenes.flatMap((s) => [s.w, s.say[0]]), c.bye[0]])],
-    ['pictures', Object.keys(PICTURES)],
-    ['a1', vocab.A1.map((r) => r[0])],
+  const en = (texts: string[]) => texts.map((text) => ({ text, lang: 'en' as Lang }));
+  const groups: [Group, { text: string; lang: Lang }[]][] = [
+    // önce gramer videolarının anlatımı, sonra çizgi dersler, resimli kelimeler, en son A1 listesi
+    ['videos', VIDEOS.flatMap((v) => v.scenes.flatMap(narration))],
+    ['cartoon', en(CARTOONS.flatMap((c) => [c.hello[0], ...c.scenes.flatMap((s) => [s.w, s.say[0]]), c.bye[0]]))],
+    ['pictures', en(Object.keys(PICTURES))],
+    ['a1', en(vocab.A1.map((r) => r[0]))],
   ];
   const used = new Set(Object.values(manifest.files).map((f) => f.replace(/\.mp3$/, '')));
   const seen = new Set<string>();
   const items: Item[] = [];
   for (const [group, texts] of groups) {
-    for (const text of texts) {
+    for (const { text, lang } of texts) {
       const key = voiceKey(text);
       if (!key || seen.has(key)) continue;
       seen.add(key);
       const file = manifest.files[key] ?? fileFor(key, used);
-      items.push({ key, text: text.replace(/’/g, "'"), file, group });
+      items.push({ key, text: text.replace(/’/g, "'"), file, group, lang });
     }
   }
   return items;
@@ -112,18 +118,30 @@ function saveManifest(m: Manifest) {
 
 const exists = (file: string) => existsSync(join(VOICE_DIR, file)) && statSync(join(VOICE_DIR, file)).size > 500;
 
+/** MP3 süresi (ms): 32 kbps sabit hızda bayt / 4 */
+const durationMs = (file: string) => Math.round(statSync(join(VOICE_DIR, file)).size / 4);
+
 function writeMap(m: Manifest): number {
-  const rows = Object.entries(m.files)
+  const list = Object.entries(m.files)
     .filter(([, file]) => exists(file))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, file]) => `  ${JSON.stringify(key)}: require('@/assets/voice/${file}'),`);
+    .sort(([a], [b]) => a.localeCompare(b));
+  const rows = list.map(([key, file]) => `  ${JSON.stringify(key)}: require('@/assets/voice/${file}'),`);
+  const msRows = list.map(([key, file]) => `  ${JSON.stringify(key)}: ${durationMs(file)},`);
   const head = [
     '// Bu dosya otomatik üretilir, elle değiştirme: npm run voice',
-    '// Kayıtlı İngilizce sesler (ElevenLabs ile üretildi). Anahtar: voiceKey(metin).',
+    '// Kayıtlı sesler (ElevenLabs ile üretildi). Anahtar: voiceKey(metin).',
   ];
   const body = rows.length
-    ? ['/* eslint-disable @typescript-eslint/no-require-imports */', 'export const VOICE: Record<string, number> = {', ...rows, '};']
-    : ['export const VOICE: Record<string, number> = {};'];
+    ? [
+        'export const VOICE: Record<string, number> = {',
+        ...rows,
+        '};',
+        '/** kayıtların yaklaşık süresi (ms) */',
+        'export const VOICE_MS: Record<string, number> = {',
+        ...msRows,
+        '};',
+      ]
+    : ['export const VOICE: Record<string, number> = {};', '/** kayıtların yaklaşık süresi (ms) */', 'export const VOICE_MS: Record<string, number> = {};'];
   writeFileSync(MAP_FILE, `${[...head, ...body].join('\n')}\n`);
   return rows.length;
 }
@@ -162,23 +180,33 @@ async function pickVoice(key: string, manifest: Manifest, env: Record<string, st
   if (wanted) return { id: wanted, name: 'ELEVENLABS_VOICE_ID' };
   const res = await fetch(`${API}/v2/voices?voice_type=default&page_size=100`, { headers: { 'xi-api-key': key } });
   if (!res.ok) throw new Error(`Ses listesi alınamadı: HTTP ${res.status} ${await apiError(res)}`);
-  const { voices } = (await res.json()) as { voices: { voice_id: string; name: string }[] };
+  type V = { voice_id: string; name: string; labels?: Record<string, string> };
+  const { voices } = (await res.json()) as { voices: V[] };
   if (!voices?.length) throw new Error('Hazır ses bulunamadı. .env dosyasına ELEVENLABS_VOICE_ID yazabilirsin.');
-  const byName = (n: string) => voices.find((v) => v.name.toLowerCase().startsWith(n.toLowerCase()));
-  const v = PREFERRED.map(byName).find(Boolean) ?? voices[0];
+  const female = voices.filter((v) => v.labels?.gender === 'female');
+  const label = (v: V) => Object.values(v.labels ?? {}).join(' ').toLowerCase();
+  const byName = (n: string) => female.find((v) => v.name.toLowerCase().startsWith(n.toLowerCase()));
+  // önce eğitim için önerilen bir kadın sesi, sonra anlatıcı, sonra bilinen hazır sesler
+  const v =
+    female.find((x) => /educat/.test(label(x))) ??
+    female.find((x) => /narrat/.test(label(x))) ??
+    PREFERRED.map(byName).find(Boolean) ??
+    female[0] ??
+    voices[0];
+  console.log(`  Kadın sesleri: ${female.map((x) => x.name.split(' ')[0]).join(', ') || '(etiket yok)'}`);
   return { id: v.voice_id, name: v.name };
 }
 
-async function tts(key: string, voiceId: string, text: string): Promise<Buffer> {
+async function tts(key: string, voiceId: string, text: string, lang: Lang): Promise<Buffer> {
   const res = await fetch(`${API}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${FORMAT}`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({
       text,
       model_id: MODEL,
-      language_code: 'en',
-      // çocuklar için biraz yavaş ve sakin
-      voice_settings: { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.9 },
+      language_code: lang,
+      // öğrenenler için biraz yavaş ve sakin
+      voice_settings: { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: lang === 'en' ? 0.9 : 0.97 },
     }),
   });
   if (!res.ok) {
@@ -202,7 +230,7 @@ async function main() {
   const chars = (list: Item[]) => list.reduce((n, i) => n + i.text.length, 0);
 
   console.log('Kayıtlı ses durumu');
-  for (const g of ['cartoon', 'pictures', 'a1'] as Group[]) {
+  for (const g of GROUPS) {
     const all = items.filter((i) => i.group === g);
     if (!all.length) continue;
     const miss = missing.filter((i) => i.group === g);
@@ -264,7 +292,7 @@ async function main() {
   let errors = 0;
   for (const item of batch) {
     try {
-      const audio = await tts(key, voice.id, item.text);
+      const audio = await tts(key, voice.id, item.text, item.lang);
       if (audio.length < 500) throw new Error(`çok küçük dosya (${audio.length} bayt)`);
       writeFileSync(join(VOICE_DIR, item.file), audio);
       manifest.files[item.key] = item.file;

@@ -39,8 +39,13 @@ export function laneAction(s: AppState, lane: Lane): NextAction | null {
     return {
       icon: NODE_ICON[node.kind],
       title: node.title,
-      sub: node.kind === 'check' ? `${node.lvl} seviye kontrolü · 12 soru` : `Gramer Yolu · ${node.lvl} · kısa bilgi + sorular`,
-      cta: 'Derse başla',
+      sub:
+        node.kind === 'check'
+          ? `${node.lvl} seviye kontrolü · 12 soru`
+          : node.kind === 'video'
+            ? `Gramer Yolu · ${node.lvl} · story tarzı video`
+            : `Gramer Yolu · ${node.lvl} · kısa bilgi + sorular`,
+      cta: node.kind === 'video' ? 'Videoyu izle' : 'Derse başla',
       go: () => openNode(node),
     };
   }

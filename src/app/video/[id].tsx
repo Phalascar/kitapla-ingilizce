@@ -1,5 +1,6 @@
-// Gramer videosu oynatıcısı: sahneler video gibi kendiliğinden akar (seslendirme yok).
-// Üstte hikâye çubukları, altta geri / oynat-duraklat / ileri. Sahneye dokunmak da duraklatır.
+// Gramer videosu oynatıcısı: sahneler story gibi kendiliğinden akar. Kayıtlı seslendirme
+// varsa sahne sesle birlikte ilerler; yoksa okuma süresine göre. Üstte hikâye çubukları,
+// altta geri / oynat-duraklat / ileri. Sahneye dokunmak da duraklatır.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -19,8 +20,9 @@ import { closeGame } from '@/components/game-ui';
 import { Body, Button, LevelBadge, Screen } from '@/components/ui';
 import { Backdrop, SceneView, STAGE } from '@/components/video-scenes';
 import { MaxContentWidth } from '@/constants/theme';
-import { getVideo, sceneMs, type GrammarVideo, videoKey } from '@/data/grammar-videos';
+import { getVideo, type GrammarVideo, narration, videoKey } from '@/data/grammar-videos';
 import { getLesson } from '@/lib/grammar';
+import { narrate, type Narrator, sceneLength, sceneVoiced, videoVoiced } from '@/lib/narrator';
 import { sfx } from '@/lib/sfx';
 import { stopSpeaking } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -43,33 +45,64 @@ function Player({ v }: { v: GrammarVideo }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [score, setScore] = useState(0);
+  const [muted, setMuted] = useState(false);
+  // sesliyken okunan klip (hangi sahnenin olduğu da tutulur, sahne değişince eskisi sayılmaz)
+  const [beat, setBeat] = useState({ i: -1, b: -1 });
   const progress = useSharedValue(0);
   // geçerli sahnenin kalan süresi (duraklatınca kaldığı yerden sürsün)
-  const clock = useRef({ i: -1, left: 0 });
+  const clock = useRef({ i: -1, left: 0, voiced: false });
+  const narrator = useRef<Narrator | null>(null);
   const answered = useRef(new Set<number>());
   const recorded = useRef(false);
 
   const done = i >= n;
   const scene = done ? null : v.scenes[i];
-  const ms = scene ? sceneMs(scene) : 0;
+  const hasVoice = videoVoiced(v);
+  const voiced = !muted && !!scene && sceneVoiced(scene);
+  const ms = scene ? sceneLength(scene, voiced) : 0;
   const lesson = getLesson(v.lesson);
 
+  // ilerleme çubuğu; sessiz oynarken süre dolunca sıradaki sahneye geçer
   useEffect(() => {
-    if (clock.current.i !== i) {
-      clock.current = { i, left: ms };
+    if (clock.current.i !== i || clock.current.voiced !== voiced) {
+      clock.current = { i, left: ms, voiced };
       progress.set(0);
     }
     if (!scene || scene.t === 'quiz' || paused) return;
     const left = clock.current.left;
     const start = Date.now();
     progress.set(withTiming(1, { duration: left, easing: Easing.linear }));
-    const t = setTimeout(() => setI((x) => x + 1), left);
+    const t = voiced ? null : setTimeout(() => setI((x) => x + 1), left);
     return () => {
-      clearTimeout(t);
+      if (t) clearTimeout(t);
       cancelAnimation(progress);
       if (clock.current.i === i) clock.current.left = Math.max(400, left - (Date.now() - start));
     };
-  }, [i, paused, ms, scene, progress]);
+  }, [i, paused, ms, scene, progress, voiced]);
+
+  // seslendirme: klipler bitince sıradaki sahneye geçer (soru sahnesi cevabı bekler)
+  useEffect(() => {
+    if (!scene || !voiced) return;
+    const quiz = scene.t === 'quiz';
+    const nar = narrate(narration(scene), {
+      beat: (b) => setBeat({ i, b }),
+      end: () => {
+        if (quiz) return;
+        progress.set(withTiming(1, { duration: 150 }));
+        setI((x) => (x === i ? x + 1 : x));
+      },
+    });
+    narrator.current = nar;
+    return () => {
+      nar.stop();
+      if (narrator.current === nar) narrator.current = null;
+    };
+  }, [i, scene, voiced, progress]);
+
+  useEffect(() => {
+    if (paused) narrator.current?.pause();
+    else narrator.current?.resume();
+  }, [paused, i, voiced]);
 
   // video bitince bir kez kaydet
   useEffect(() => {
@@ -97,7 +130,7 @@ function Player({ v }: { v: GrammarVideo }) {
   const restart = () => {
     answered.current = new Set();
     recorded.current = false;
-    clock.current = { i: -1, left: 0 };
+    clock.current = { i: -1, left: 0, voiced: false };
     setScore(0);
     setPaused(false);
     setI(0);
@@ -119,6 +152,15 @@ function Player({ v }: { v: GrammarVideo }) {
           <Text style={styles.title} numberOfLines={1}>
             {v.emoji} {v.en}
           </Text>
+          {hasVoice ? (
+            <Pressable
+              onPress={() => setMuted(!muted)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={muted ? 'Sesi aç' : 'Sesi kapat'}>
+              <Text style={styles.close}>{muted ? '🔇' : '🔊'}</Text>
+            </Pressable>
+          ) : null}
           <LevelBadge level={v.lvl} />
         </View>
 
@@ -128,7 +170,14 @@ function Player({ v }: { v: GrammarVideo }) {
             onPress={() => scene.t !== 'quiz' && setPaused(!paused)}
             accessibilityLabel={paused ? 'Devam ettir' : 'Duraklat'}>
             <View key={i} style={styles.stage}>
-              <SceneView scene={scene} color={v.color} paused={paused} onQuizDone={(ok) => quizDone(i, ok)} />
+              <SceneView
+                scene={scene}
+                color={v.color}
+                paused={paused}
+                voiced={voiced}
+                beat={beat.i === i ? beat.b : -1}
+                onQuizDone={(ok) => quizDone(i, ok)}
+              />
             </View>
             {paused ? (
               <Animated.View entering={FadeIn.duration(150)} style={styles.pausedOverlay} pointerEvents="none">

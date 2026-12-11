@@ -11,7 +11,7 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
 - **🧒 Çocuk modu:** Pastel renkler, resimli sorular (kelimeyi duy → resmi seç, resmi gör → kelimeyi seç), kısa dersler; TOEFL, Kalıplar yolu ve gramer önerileri gizlenir. Ayarlardan açılıp kapanır.
 - **🔊 Ses:** Çizgi derslerin anlatımı, resimli kelimeler ve A1 kelimeleri için uygulamayla gelen kayıtlı sesler kullanılabilir (ElevenLabs ile üretilir, bkz. "Kayıtlı sesler"). Kaydı olmayan metinleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
 - **🎬 Çizgi dersler:** Çocuklar için 10 kısa animasyonlu ders (meyve ve sebzeler, hayvanlar, renkler, sayılar, vücut, giysiler, taşıtlar, hava, aile, okul çantası). Kıpır her sahnede bir kelimeyi zıplayan resimlerle ve kısa bir cümleyle anlatır; sonunda 4 soruluk "dinle, resmi bul" oyunu ve yıldızlar var. Çocuk modunda Öğren ekranında, herkes için Oyna sekmesinde.
-- **🎞️ Gramer videoları:** Seslendirmesiz, yaklaşık 1 dakikalık hareketli gramer anlatımları: am/is/are, there is/are, Present Simple, Present Continuous, can, Past Simple, be going to ve karşılaştırma. Kalıplar uçarak gelir, tablolar satır satır dolar, örnek cümleler kelime kelime kurulur, olumsuz ve soru hâline geçerken kelimeler yer değiştirir, sık yapılan hata üstü çizilerek düzeltilir; sonunda iki hızlı soru var. Video gibi kendiliğinden akar; duraklatılabilir, sahne atlanabilir. Bağlı olduğu gramer dersinin sayfasında, Gramer Yolu'nda, Oyna sekmesinde ve yetişkinler için Öğren ekranında. Bunlar uygulamanın içinde çalışan animasyonlardır, MP4 dosyası değildir.
+- **🎞️ Gramer videoları:** Story tarzında, 2–3 dakikalık hareketli gramer anlatımları: am/is/are, there is/are, Present Simple, Present Continuous, can, Past Simple, be going to ve karşılaştırma. Her videoda ne zaman kullanıldığı, kalıp, tablolar, yazım kuralları, zaman ifadeleri, bol örnek, olumsuz ve soru hâline geçerken yer değiştiren kelimeler, kısa cevaplar, sık yapılan hatalar, özet ve üç hızlı soru var. Video gibi kendiliğinden akar; duraklatılabilir, sahne atlanabilir. Kayıtlı seslendirme varsa (Türkçe anlatım, İngilizce örnekler) sahneler sesle birlikte ilerler, yoksa sessiz oynar. Gramer Yolu'nda her dersten önce story halkalı bir 🎬 durağı olarak durur; ayrıca ders sayfasında, Oyna sekmesinde ve yetişkinler için Öğren ekranında. Bunlar uygulamanın içinde çalışan animasyonlardır, MP4 dosyası değildir.
 - **💬 Günün sözü:** Bilim insanları, filozoflar, yazarlar ve atasözlerinden her gün bir söz; dinlenebilir, dokununca Türkçesi ve kısa bir bilgi açılır. Yalnızca kaynağı belli sözler alındı; şarkı sözü yok.
 - **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
   - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
@@ -43,8 +43,8 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - Eş anlamlılar, zıt anlamlılar, çekimler (fiil halleri, çoğul, karşılaştırma) ve kelime ailesi (isim, fiil, sıfat halleri).
 - **🗂️ Kelime defteri:** Aralıklı tekrar sistemi (SM-2'nin sadeleştirilmiş hali). Her kelimenin Türkçe karşılıkları, eş/zıt anlamlıları ve diğer halleri istenince açılır.
 - **🗺️ Yollar (üç ayrı ilerleme haritası):**
-  - **Kelime Yolu:** Kelime Kulesi setleri durak durak; her 5 setten sonra ödül sandığı.
-  - **Gramer Yolu:** A1'den C1'e gramer dersleri; her 4 dersten sonra sandık, seviye sonunda kontrol sınavı. Derslerde yıldız (1–3) toplanır.
+  - **Kelime Yolu:** Kelime Kulesi setleri durak durak; her durak 20 kelime ve tek oturumda biter, bitince sıradaki durak açılır. Her 5 setten sonra ödül sandığı.
+  - **Gramer Yolu:** A1'den C1'e gramer dersleri; videosu olan dersten önce story halkalı bir video durağı, her 4 dersten sonra sandık, seviye sonunda kontrol sınavı. Derslerde yıldız (1–3) toplanır.
   - **🧩 Kalıplar Yolu:** 100 phrasal verb (A2–B2) ve 80 deyim (A2–C1); her biri Türkçe anlamı ve örnek cümlesiyle, kelimeler gibi setler halinde ve aralıklı tekrarla.
 - **📘 Gramer:** A1–C1 arası 66 konu.
   - Dersler uzun konu anlatımı yerine oyun gibi ilerler: kısa bir bilgi kartı, hemen ardından onu deneyen sorular, sonra sıradaki kart. Sonunda sesli söyleme ve yıldız puanı var. Yanlış yapılan soru dersin sonunda bir kez daha gelir.
@@ -105,14 +105,16 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 
 ### Kayıtlı sesler (ElevenLabs, isteğe bağlı)
 
-[scripts/build-voice.mts](scripts/build-voice.mts) çizgi derslerin anlatımını, resimli kelimeleri ve A1 kelimelerini ElevenLabs ile küçük MP3 dosyalarına çevirir (`assets/voice/`) ve [src/data/voice.ts](src/data/voice.ts) haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar; kayıt yoksa telefonun kendi sesini kullanır.
+[scripts/build-voice.mts](scripts/build-voice.mts) gramer videolarının anlatımını (Türkçe açıklamalar ve İngilizce örnekler, aynı kadın sesiyle), çizgi derslerin anlatımını, resimli kelimeleri ve A1 kelimelerini ElevenLabs ile küçük MP3 dosyalarına çevirir (`assets/voice/`) ve [src/data/voice.ts](src/data/voice.ts) haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar; kayıt yoksa telefonun kendi sesini kullanır.
 
 1. [elevenlabs.io](https://elevenlabs.io) hesabında bir API anahtarı oluştur.
 2. `.env` dosyasına `ELEVENLABS_API_KEY=...` satırını ekle. Anahtarı koda ya da git'e koyma (`.env` git'e eklenmez).
 3. `npm run voice` yalnızca sayar: kaç kayıt, kaç karakter, tahmini kredi. Kredi harcamaz.
-4. `npm run voice -- --go` eksik kayıtları üretir. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı yerden sürer. `--max-chars=9000` bir çalıştırmada gönderilecek en fazla karakteri sınırlar.
+4. `npm run voice -- --go` eksik kayıtları üretir; `--only=videos` yalnızca gramer videolarını üretir. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı yerden sürer. `--max-chars=9000` bir çalıştırmada gönderilecek en fazla karakteri sınırlar.
 
-Şu anki liste yaklaşık 680 kayıt ve 5.500 karakterdir. Flash modeli karakter başına 0,5 kredi harcadığı için bu, ücretsiz planın aylık 10.000 kredisinin yaklaşık 2.750'sidir. ElevenLabs fiyat sayfasında ticari kullanım lisansı Starter planından başlıyor; uygulama satılacak ya da reklamla yayınlanacaksa ücretli plana geçmek gerekir.
+Şu an yalnızca gramer videolarının 360 kaydı hazır. Betik, eğitim için etiketlenmiş hazır kadın seslerinden ilkini seçer (şu an Bella); başka bir ses için `.env` dosyasına `ELEVENLABS_VOICE_ID=...` yazılabilir, ama var olan kayıtlar silinmeden yeniden üretilmez.
+
+Gramer videoları yaklaşık 360 kayıt ve 11.300 karakter, geri kalanlar (çizgi dersler, resimli kelimeler, A1) yaklaşık 680 kayıt ve 5.500 karakterdir. Flash modeli karakter başına 0,5 kredi harcadığı için videolar ücretsiz planın aylık 10.000 kredisinin yaklaşık 5.650'si, geri kalanlar yaklaşık 2.750'sidir. Betik kalan krediyi okur ve aşmaz. ElevenLabs fiyat sayfasında ticari kullanım lisansı Starter planından başlıyor; uygulama satılacak ya da reklamla yayınlanacaksa ücretli plana geçmek gerekir.
 
 ## Proje yapısı
 
@@ -134,7 +136,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 | `scripts/build-apk.mjs` | Telefona kurulabilen APK'yı bu bilgisayarda derler (`npm run apk`) |
 | `scripts/build-grammar-examples.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, eş/zıt anlam oyunu verisi |
 | `scripts/build-phrases.mts` | Kalıplar Yolu verisi: phrasal verb'ler ve deyimler (`npm run phrases`) |
-| `scripts/build-voice.mts` | Kayıtlı İngilizce sesleri ElevenLabs ile üretir (`npm run voice`) |
+| `scripts/build-voice.mts` | Kayıtlı sesleri (gramer videosu anlatımları, çizgi dersler, kelimeler) ElevenLabs ile üretir (`npm run voice`) |
 | `scripts/build-sounds.mts` | Ses efektlerini (doğru, yanlış, seri, ders sonu, sandık) kodla üretir (`npm run sounds`) |
 | `scripts/build-vocab.mts` | Kelime Kulesi listeleri (A1 500, A2 1000, B1 1800, B2 2000 kelime): CEFR-J'den seviye seviye, Türkçe anlam ve kitaplardan örnek cümle |
 
@@ -146,7 +148,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 - **Kelime seviyeleri ve Kelime Kulesi listeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
-- **Kayıtlı sesler:** Henüz eklenmedi; eklendiğinde ElevenLabs ile üretilecek ([elevenlabs.io](https://elevenlabs.io)).
+- **Kayıtlı sesler:** Gramer videolarının Türkçe ve İngilizce anlatımı ElevenLabs ([elevenlabs.io](https://elevenlabs.io)) ile, ücretsiz planda ve hazır "Bella" sesiyle üretildi. Ücretsiz plan ElevenLabs'e atıf ister ve ticari kullanıma izin vermez; atıf uygulamanın Profil ekranında da yazar.
 - **Gramer, gramer videoları, TOEFL, phrasal verb'ler, deyimler, dedektif vakaları ve çizgi dersler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
 
 Uygulama kodunun lisansı henüz seçilmedi.

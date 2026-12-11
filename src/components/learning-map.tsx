@@ -7,6 +7,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Body, Button, Card, LevelBadge, ProgressBar, Row } from '@/components/ui';
 import { LevelColors } from '@/constants/theme';
+import { getVideo } from '@/data/grammar-videos';
 import { useTheme } from '@/hooks/use-theme';
 import { sfx } from '@/lib/sfx';
 import { currentNode, lessonStars, NODE_ICON, nodeState, openNode, PATH, type PathNode } from '@/lib/path';
@@ -87,6 +88,7 @@ function Node({
   sub,
   offset,
   stars,
+  story,
 }: {
   icon: string;
   color: string;
@@ -97,6 +99,8 @@ function Node({
   sub?: string;
   offset: number;
   stars?: number;
+  /** story halkası (gramer videoları): izlenmemişse renkli */
+  story?: boolean;
 }) {
   const theme = useTheme();
   const locked = state === 'locked';
@@ -109,11 +113,17 @@ function Node({
           <Text style={{ color, fontWeight: '900', fontSize: 13 }}>BAŞLA</Text>
         </Animated.View>
       ) : null}
+      <View
+        style={
+          story
+            ? [styles.ring, { borderRadius: size, borderColor: locked ? theme.border : state === 'done' ? theme.textSecondary : '#F43F5E' }]
+            : undefined
+        }>
       <Pressable
         disabled={locked}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${label}${locked ? ' (kilitli)' : ''}`}
+        accessibilityLabel={`${story ? 'Video: ' : ''}${label}${locked ? ' (kilitli)' : ''}`}
         style={({ pressed }) => [
           styles.node,
           {
@@ -126,10 +136,11 @@ function Node({
             borderBottomWidth: pressed ? 2 : 7,
             marginTop: pressed ? 5 : 0,
           },
-          state === 'current' && { outlineColor: color, outlineWidth: 4, outlineOffset: 4, outlineStyle: 'solid' },
+          state === 'current' && !story && { outlineColor: color, outlineWidth: 4, outlineOffset: 4, outlineStyle: 'solid' },
         ]}>
         <Text style={{ fontSize: big ? 36 : 30, opacity: locked ? 0.45 : 1 }}>{locked ? '🔒' : icon}</Text>
       </Pressable>
+      </View>
       {stars !== undefined && stars > 0 ? (
         <Text style={styles.stars}>{'★'.repeat(stars)}<Text style={{ opacity: 0.25 }}>{'★'.repeat(3 - stars)}</Text></Text>
       ) : null}
@@ -318,7 +329,7 @@ export function GrammarLane({ compact }: { compact?: boolean }) {
             <LevelBadge level={current.lvl} />
           </Row>
           <Button
-            label={current.kind === 'chest' ? 'Sandığı aç 🎁' : 'Başla'}
+            label={current.kind === 'chest' ? 'Sandığı aç 🎁' : current.kind === 'video' ? 'Videoyu izle ▶' : 'Başla'}
             onPress={() => press(current, 'current')}
           />
           {anyDone ? (
@@ -340,8 +351,10 @@ export function GrammarLane({ compact }: { compact?: boolean }) {
                 return (
                   <Node
                     key={node.id}
-                    icon={node.kind === 'chest' && st === 'done' ? '📭' : NODE_ICON[node.kind]}
-                    color={node.kind === 'chest' ? theme.gold : color}
+                    icon={node.kind === 'chest' && st === 'done' ? '📭' : node.kind === 'video' && st === 'done' ? '✅' : NODE_ICON[node.kind]}
+                    color={node.kind === 'chest' ? theme.gold : node.kind === 'video' ? (getVideo(node.video ?? '')?.color ?? color) : color}
+                    story={node.kind === 'video'}
+                    sub={node.kind === 'video' ? (st === 'done' ? 'izlendi' : 'video') : undefined}
                     big={node.kind === 'check'}
                     state={st}
                     offset={OFFSETS[(u * 3 + i) % OFFSETS.length]}
@@ -403,6 +416,7 @@ const styles = StyleSheet.create({
   node: { alignItems: 'center', justifyContent: 'center' },
   nodeLabel: { fontSize: 13, maxWidth: 150, textAlign: 'center', marginTop: 6 },
   stars: { color: '#FFB800', fontSize: 16, marginTop: 4, letterSpacing: 1 },
+  ring: { padding: 4, borderWidth: 3 },
   startTag: { borderWidth: 2, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, marginBottom: 8 },
   banner: { borderRadius: 20, padding: 16, gap: 8, marginTop: 8, borderBottomWidth: 5 },
   bannerTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '900' },
