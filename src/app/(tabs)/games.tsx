@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CartoonStrip } from '@/components/cartoon-strip';
+import { VideoStrip } from '@/components/video-strip';
 import { Body, Card, Chip, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { CASES } from '@/data/cases';
@@ -36,6 +37,14 @@ export default function GamesScreen() {
         <Body muted>Kıpır resimlerle anlatıyor, sonunda küçük bir oyun var.</Body>
         <CartoonStrip />
       </View>
+
+      {state.settings.kid ? null : (
+        <View style={{ gap: 6 }}>
+          <SectionTitle>🎞️ Gramer videoları</SectionTitle>
+          <Body muted>1 dakikada bir gramer konusu: hareketli örnekler ve iki hızlı soru.</Body>
+          <VideoStrip />
+        </View>
+      )}
 
       <Card style={{ backgroundColor: theme.tintSoft, borderColor: theme.tint }}>
         <Text style={{ color: theme.text, fontWeight: '900', fontSize: 16 }}>🎚️ Bulmaca seviyesi</Text>

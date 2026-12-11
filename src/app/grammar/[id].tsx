@@ -7,8 +7,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { LessonRunner, type LessonSummary } from '@/components/lesson-runner';
+import { VideoThumb } from '@/components/video-strip';
 import { BackLink, Body, Button, Card, LevelBadge, Mascot, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
+import { videoForLesson, videoKey } from '@/data/grammar-videos';
 import { getBook } from '@/lib/data';
 import { getLesson, lessonExamples, LESSONS, type GrammarLesson } from '@/lib/grammar';
 import { grammarSession } from '@/lib/lesson';
@@ -50,6 +52,7 @@ function Lesson({ lesson }: { lesson: GrammarLesson }) {
   const [result, setResult] = useState<LessonSummary | null>(null);
   const progress = state.grammar[lesson.id];
   const stars = lessonStars(progress);
+  const video = videoForLesson(lesson.id);
   const next = LESSONS[LESSONS.indexOf(lesson) + 1];
   const notes = steps.filter((s) => s.t === 'note').length;
   const questions = steps.filter((s) => s.t === 'quiz').length;
@@ -115,6 +118,12 @@ function Lesson({ lesson }: { lesson: GrammarLesson }) {
       </Row>
       <Title sub={lesson.en}>{lesson.title}</Title>
       <Mascot text={lesson.sum} />
+      {video ? (
+        <View style={{ gap: 6 }}>
+          <SectionTitle>🎬 Önce 1 dakikalık videoyu izle</SectionTitle>
+          <VideoThumb v={video} watched={!!state.games[videoKey(video.id)]} wide />
+        </View>
+      ) : null}
       <Card style={{ gap: 12 }}>
         <SectionTitle>Bu derste</SectionTitle>
         <Row style={{ gap: 10, flexWrap: 'wrap' }}>

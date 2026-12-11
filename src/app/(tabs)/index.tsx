@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { CartoonStrip } from '@/components/cartoon-strip';
+import { VideoStrip } from '@/components/video-strip';
 import { LearningMap } from '@/components/learning-map';
 import { QuoteCard } from '@/components/quote-card';
 import { Button, Card, LevelBadge, Mascot, Pill, Row, Screen, SectionTitle } from '@/components/ui';
@@ -153,12 +154,10 @@ export default function LearnScreen() {
         </Card>
       </Animated.View>
 
-      {kid ? (
-        <View style={{ gap: 6 }}>
-          <SectionTitle>🎬 Çizgi dersler</SectionTitle>
-          <CartoonStrip />
-        </View>
-      ) : null}
+      <View style={{ gap: 6 }}>
+        <SectionTitle>{kid ? '🎬 Çizgi dersler' : '🎞️ Gramer videoları'}</SectionTitle>
+        {kid ? <CartoonStrip /> : <VideoStrip />}
+      </View>
 
       <QuestStrip />
 

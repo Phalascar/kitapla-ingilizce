@@ -1,0 +1,225 @@
+// Gramer videosu oynatıcısı: sahneler video gibi kendiliğinden akar (seslendirme yok).
+// Üstte hikâye çubukları, altta geri / oynat-duraklat / ileri. Sahneye dokunmak da duraklatır.
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  FadeIn,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { closeGame } from '@/components/game-ui';
+import { Body, Button, LevelBadge, Screen } from '@/components/ui';
+import { Backdrop, SceneView, STAGE } from '@/components/video-scenes';
+import { MaxContentWidth } from '@/constants/theme';
+import { getVideo, sceneMs, type GrammarVideo, videoKey } from '@/data/grammar-videos';
+import { getLesson } from '@/lib/grammar';
+import { sfx } from '@/lib/sfx';
+import { stopSpeaking } from '@/lib/speech';
+import { useStore } from '@/lib/store';
+
+const XP = 6;
+
+function Segment({ state, progress }: { state: 'done' | 'now' | 'next'; progress: SharedValue<number> }) {
+  const fill = useAnimatedStyle(() => ({ width: `${(state === 'done' ? 1 : state === 'now' ? progress.get() : 0) * 100}%` }));
+  return (
+    <View style={styles.segment}>
+      <Animated.View style={[styles.segmentFill, fill]} />
+    </View>
+  );
+}
+
+function Player({ v }: { v: GrammarVideo }) {
+  const { recordGame } = useStore();
+  const n = v.scenes.length;
+  const quizzes = v.scenes.filter((s) => s.t === 'quiz').length;
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [score, setScore] = useState(0);
+  const progress = useSharedValue(0);
+  // geçerli sahnenin kalan süresi (duraklatınca kaldığı yerden sürsün)
+  const clock = useRef({ i: -1, left: 0 });
+  const answered = useRef(new Set<number>());
+  const recorded = useRef(false);
+
+  const done = i >= n;
+  const scene = done ? null : v.scenes[i];
+  const ms = scene ? sceneMs(scene) : 0;
+  const lesson = getLesson(v.lesson);
+
+  useEffect(() => {
+    if (clock.current.i !== i) {
+      clock.current = { i, left: ms };
+      progress.set(0);
+    }
+    if (!scene || scene.t === 'quiz' || paused) return;
+    const left = clock.current.left;
+    const start = Date.now();
+    progress.set(withTiming(1, { duration: left, easing: Easing.linear }));
+    const t = setTimeout(() => setI((x) => x + 1), left);
+    return () => {
+      clearTimeout(t);
+      cancelAnimation(progress);
+      if (clock.current.i === i) clock.current.left = Math.max(400, left - (Date.now() - start));
+    };
+  }, [i, paused, ms, scene, progress]);
+
+  // video bitince bir kez kaydet
+  useEffect(() => {
+    if (!done || recorded.current) return;
+    recorded.current = true;
+    recordGame(videoKey(v.id), quizzes ? Math.round((score / quizzes) * 100) : 100, XP);
+    sfx('complete');
+  }, [done, v.id, quizzes, score, recordGame]);
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  const go = (to: number) => {
+    setI(Math.max(0, Math.min(n, to)));
+    setPaused(false);
+  };
+
+  const quizDone = (idx: number, ok: boolean) => {
+    if (answered.current.has(idx)) return;
+    answered.current.add(idx);
+    if (ok) setScore((x) => x + 1);
+    progress.set(withTiming(1, { duration: 200 }));
+    setI((x) => (x === idx ? x + 1 : x));
+  };
+
+  const restart = () => {
+    answered.current = new Set();
+    recorded.current = false;
+    clock.current = { i: -1, left: 0 };
+    setScore(0);
+    setPaused(false);
+    setI(0);
+  };
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
+      <Backdrop color={v.color} />
+      <View style={styles.inner}>
+        <View style={styles.segments}>
+          {v.scenes.map((_, k) => (
+            <Segment key={k} state={k < i ? 'done' : k === i ? 'now' : 'next'} progress={progress} />
+          ))}
+        </View>
+        <View style={styles.header}>
+          <Pressable onPress={closeGame} hitSlop={10} accessibilityRole="button" accessibilityLabel="Videoyu kapat">
+            <Text style={styles.close}>✕</Text>
+          </Pressable>
+          <Text style={styles.title} numberOfLines={1}>
+            {v.emoji} {v.en}
+          </Text>
+          <LevelBadge level={v.lvl} />
+        </View>
+
+        {scene ? (
+          <Pressable
+            style={styles.stage}
+            onPress={() => scene.t !== 'quiz' && setPaused(!paused)}
+            accessibilityLabel={paused ? 'Devam ettir' : 'Duraklat'}>
+            <View key={i} style={styles.stage}>
+              <SceneView scene={scene} color={v.color} paused={paused} onQuizDone={(ok) => quizDone(i, ok)} />
+            </View>
+            {paused ? (
+              <Animated.View entering={FadeIn.duration(150)} style={styles.pausedOverlay} pointerEvents="none">
+                <Text style={styles.pausedIcon}>▶</Text>
+              </Animated.View>
+            ) : null}
+          </Pressable>
+        ) : (
+          <View style={[styles.stage, { justifyContent: 'center', gap: 14, paddingHorizontal: 20 }]}>
+            <Animated.Text entering={ZoomIn.springify()} style={{ fontSize: 80, textAlign: 'center' }}>
+              🎉
+            </Animated.Text>
+            <Text style={styles.endTitle}>Video bitti!</Text>
+            {quizzes ? (
+              <Text style={styles.endSub}>
+                Sorular: {score}/{quizzes} doğru · +{XP} XP
+              </Text>
+            ) : null}
+            {lesson ? (
+              <Button
+                label={`✍️ Alıştırmaya geç: ${lesson.title}`}
+                onPress={() => router.replace({ pathname: '/grammar/[id]', params: { id: lesson.id } })}
+              />
+            ) : null}
+            <Button label="🔁 Tekrar izle" variant="secondary" onPress={restart} />
+            <Button label="Kapat" variant="ghost" onPress={closeGame} />
+          </View>
+        )}
+
+        {scene ? (
+          <View style={styles.controls}>
+            <Control label="⏮" a11y="Önceki sahne" onPress={() => go(i - 1)} disabled={i === 0} />
+            <Control
+              label={paused ? '▶' : '❚❚'}
+              a11y={paused ? 'Oynat' : 'Duraklat'}
+              big
+              onPress={() => setPaused(!paused)}
+              disabled={scene.t === 'quiz'}
+            />
+            <Control label="⏭" a11y="Sonraki sahne" onPress={() => go(i + 1)} />
+          </View>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function Control({ label, a11y, onPress, big, disabled }: { label: string; a11y: string; onPress: () => void; big?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      style={({ pressed }) => [styles.control, big && styles.controlBig, { opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}>
+      <Text style={[styles.controlText, big && { fontSize: 24 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function VideoRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const v = getVideo(id ?? '');
+  if (!v) {
+    return (
+      <Screen tabBar={false}>
+        <Body>Bu video bulunamadı.</Body>
+        <Button label="Geri dön" onPress={closeGame} />
+      </Screen>
+    );
+  }
+  return <Player key={v.id} v={v} />;
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: STAGE.bg, overflow: 'hidden' },
+  inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 12 },
+  segments: { flexDirection: 'row', gap: 4, paddingTop: 8 },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF33', overflow: 'hidden' },
+  segmentFill: { height: '100%', backgroundColor: '#FFFFFF' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  close: { color: STAGE.text, fontSize: 22 },
+  title: { flex: 1, color: STAGE.text, fontSize: 16, fontWeight: '900' },
+  stage: { flex: 1, width: '100%' },
+  pausedOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#00000055' },
+  pausedIcon: { color: '#FFFFFF', fontSize: 64 },
+  controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 28, paddingVertical: 14 },
+  control: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF1A' },
+  controlBig: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FFFFFF33' },
+  controlText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  endTitle: { color: STAGE.text, fontSize: 30, fontWeight: '900', textAlign: 'center' },
+  endSub: { color: STAGE.soft, fontSize: 17, fontWeight: '700', textAlign: 'center' },
+});

@@ -11,6 +11,7 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
 - **🧒 Çocuk modu:** Pastel renkler, resimli sorular (kelimeyi duy → resmi seç, resmi gör → kelimeyi seç), kısa dersler; TOEFL, Kalıplar yolu ve gramer önerileri gizlenir. Ayarlardan açılıp kapanır.
 - **🔊 Ses:** Çizgi derslerin anlatımı, resimli kelimeler ve A1 kelimeleri için uygulamayla gelen kayıtlı sesler kullanılabilir (ElevenLabs ile üretilir, bkz. "Kayıtlı sesler"). Kaydı olmayan metinleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
 - **🎬 Çizgi dersler:** Çocuklar için 10 kısa animasyonlu ders (meyve ve sebzeler, hayvanlar, renkler, sayılar, vücut, giysiler, taşıtlar, hava, aile, okul çantası). Kıpır her sahnede bir kelimeyi zıplayan resimlerle ve kısa bir cümleyle anlatır; sonunda 4 soruluk "dinle, resmi bul" oyunu ve yıldızlar var. Çocuk modunda Öğren ekranında, herkes için Oyna sekmesinde.
+- **🎞️ Gramer videoları:** Seslendirmesiz, yaklaşık 1 dakikalık hareketli gramer anlatımları: am/is/are, there is/are, Present Simple, Present Continuous, can, Past Simple, be going to ve karşılaştırma. Kalıplar uçarak gelir, tablolar satır satır dolar, örnek cümleler kelime kelime kurulur, olumsuz ve soru hâline geçerken kelimeler yer değiştirir, sık yapılan hata üstü çizilerek düzeltilir; sonunda iki hızlı soru var. Video gibi kendiliğinden akar; duraklatılabilir, sahne atlanabilir. Bağlı olduğu gramer dersinin sayfasında, Gramer Yolu'nda, Oyna sekmesinde ve yetişkinler için Öğren ekranında. Bunlar uygulamanın içinde çalışan animasyonlardır, MP4 dosyası değildir.
 - **💬 Günün sözü:** Bilim insanları, filozoflar, yazarlar ve atasözlerinden her gün bir söz; dinlenebilir, dokununca Türkçesi ve kısa bir bilgi açılır. Yalnızca kaynağı belli sözler alındı; şarkı sözü yok.
 - **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
   - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
@@ -117,11 +118,11 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 
 | Yol | İçerik |
 |---|---|
-| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `cartoon/[id]` (çizgi dersler), `profile` |
+| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `cartoon/[id]` (çizgi dersler), `video/[id]` (gramer videoları), `profile` |
 | `src/lib/` | Veri erişimi, sözlük, kelime kökü bulma, aralıklı tekrar, kayıt (store), görevler, harita, gramer, bildirimler |
 | `src/lib/games/` | Oyunların kelime ve cümle havuzu, bulmaca ve kelime avı üreticileri |
-| `src/components/` | Ortak bileşenler; `games/` oyun ekranları, `quiz-runner` soru çözücü, `toefl-tasks` TOEFL alıştırmaları |
-| `src/data/` | Üretilmiş veri: kitap listeleri, hikâyeler, gramer dersleri (`grammar/`), TOEFL içeriği, CEFR seviyeleri, oyun kelimeleri; elle yazılmış içerik: `cartoons.ts` (çizgi dersler), `cases.ts` (dedektif vakaları); `voice.ts` kayıtlı ses haritası |
+| `src/components/` | Ortak bileşenler; `games/` oyun ekranları, `quiz-runner` soru çözücü, `toefl-tasks` TOEFL alıştırmaları, `video-scenes` gramer videosu sahneleri |
+| `src/data/` | Üretilmiş veri: kitap listeleri, hikâyeler, gramer dersleri (`grammar/`), TOEFL içeriği, CEFR seviyeleri, oyun kelimeleri; elle yazılmış içerik: `cartoons.ts` (çizgi dersler), `grammar-videos.ts` (gramer videoları), `cases.ts` (dedektif vakaları); `voice.ts` kayıtlı ses haritası |
 | `assets/kitap/` | Klasiklerin sayfaları (açılınca yüklenir) |
 | `assets/klasik/` | Klasiklerin küçültülmüş resimleri ve kapakları |
 | `assets/kapak/` | Resimsiz 29 baskı için Adobe Firefly ile üretilen kapaklar (derlemede kullanılır) |
@@ -146,7 +147,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
 - **Kayıtlı sesler:** Henüz eklenmedi; eklendiğinde ElevenLabs ile üretilecek ([elevenlabs.io](https://elevenlabs.io)).
-- **Gramer, TOEFL, phrasal verb'ler, deyimler, dedektif vakaları ve çizgi dersler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
+- **Gramer, gramer videoları, TOEFL, phrasal verb'ler, deyimler, dedektif vakaları ve çizgi dersler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
 
 Uygulama kodunun lisansı henüz seçilmedi.
 
@@ -156,5 +157,5 @@ Uygulama kodunun lisansı henüz seçilmedi.
 - Dinleme için LibriVox sesli kitapları
 - Konuşma alıştırmalarında kendi sesini kaydedip dinleme ve telaffuz puanı
 - Sunucuyu yayına alma (EAS Hosting), hesap ve cihazlar arası senkronizasyon
-- Daha çok çizgi ders ve dedektif vakası; örnek cümlelerin de kayıtlı sesle okunması
+- Daha çok gramer videosu (A2–B2), çizgi ders ve dedektif vakası; gramer videolarını Instagram için MP4'e çevirme; örnek cümlelerin de kayıtlı sesle okunması
 - Sunucu gerektirenler: yapay zekâ ile konuşma pratiği, essay puanlama, telifsiz film sahneleriyle kısa dikey videolar

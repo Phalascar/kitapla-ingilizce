@@ -215,7 +215,7 @@ export default function ProfileScreen() {
           Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
         </Body>
         <Body muted style={styles.small}>
-          Gramer dersleri, TOEFL alıştırmaları, sorular, dedektif vakaları ve çizgi ders anlatımları bu uygulama için
+          Gramer dersleri ve videoları, TOEFL alıştırmaları, sorular, dedektif vakaları ve çizgi ders anlatımları bu uygulama için
           yazılmıştır. TOEFL, ETS’nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
         </Body>
         {Object.keys(VOICE).length > 0 ? (
