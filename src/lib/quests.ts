@@ -17,7 +17,7 @@ export const QUESTS: Record<QuestKey, QuestInfo> = {
   grammar: { icon: '✍️', label: 'Gramer hatırlatma: 5 soru çöz', goal: 5, href: '/grammar/review' },
   lessons: { icon: '📘', label: 'Bugünün gramer dersini bitir', goal: 1, href: ROUTES.grammar },
   toefl: { icon: '🎓', label: 'Bir TOEFL alıştırması yap', goal: 1, href: ROUTES.toefl },
-  path: { icon: '🗺️', label: 'Yol’da bir ders bitir', goal: 1, href: '/study' },
+  path: { icon: '🗺️', label: 'Yol’da bir ders bitir', goal: 1, href: '/' },
 };
 
 export const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -30,7 +30,7 @@ export function isGrammarDay(grammarDay: number, d = new Date()): boolean {
  * O günün görevleri. Gramer gününde yeni ders; diğer günlerde öğrenilen gramer
  * hatırlatma sorularıyla tekrar edilir, bir görev de her gün değişir.
  */
-export function pickQuests(opts: { date: string; grammarDay: number; deckSize: number; lessonsDone: number }): QuestKey[] {
+export function pickQuests(opts: { date: string; grammarDay: number; deckSize: number; lessonsDone: number; kid?: boolean }): QuestKey[] {
   const [y, m, d] = opts.date.split('-').map(Number);
   const day = new Date(y, m - 1, d);
   const q: QuestKey[] = ['pages', opts.deckSize >= 5 ? 'reviews' : 'words'];
@@ -39,7 +39,8 @@ export function pickQuests(opts: { date: string; grammarDay: number; deckSize: n
     return q;
   }
   if (opts.lessonsDone > 0) q.push('grammar');
-  const extras: QuestKey[] = ['games', 'path', 'toefl'];
+  // çocuk modunda TOEFL görevi çıkmaz
+  const extras: QuestKey[] = opts.kid ? ['games', 'path'] : ['games', 'path', 'toefl'];
   q.push(extras[hashString(opts.date) % extras.length]);
   return q;
 }

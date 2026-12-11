@@ -41,7 +41,9 @@ export default function DailyScreen() {
     );
   }
 
-  const grammarLesson = nextLesson(state.grammar, state.level);
+  const kid = state.settings.kid;
+  // çocuk modunda gramer önerisi gösterilmez
+  const grammarLesson = kid ? undefined : nextLesson(state.grammar, state.level);
 
   return (
     <Screen tabBar={false}>
@@ -61,7 +63,9 @@ export default function DailyScreen() {
               ? 'Bugünkü dersi bitirdin, serin güvende! 🔥 İstersen bir ders daha yapabiliriz.'
               : streak > 0
                 ? `Hoş geldin! ${streak} günlük serin var, bugün de koruyalım. Hazır mısın?`
-                : 'Merhaba! Ben Kıpır. Bugün birlikte kelime öğrenip cümle kuracağız ve biraz konuşacağız!'
+                : kid
+                  ? 'Merhaba! Ben Kıpır. 🐛 Kelimeyi dinle, doğru resmi bul. Hazır mısın?'
+                  : 'Merhaba! Ben Kıpır. Bugün birlikte kelime öğrenip cümle kuracağız ve biraz konuşacağız!'
           }
         />
       </Animated.View>
@@ -70,7 +74,7 @@ export default function DailyScreen() {
         <Card style={[styles.hero, { backgroundColor: theme.hero, borderColor: theme.heroDark }]}>
           <Text style={styles.heroTitle}>{done ? 'Bir ders daha 💪' : 'Günün dersi ☀️'}</Text>
           <Text style={styles.heroSub}>
-            Yaklaşık 5 dakika · {plan.steps.length} adım · +{XP.day} XP seri ödülü
+            Yaklaşık {kid ? 3 : 5} dakika · {plan.steps.length} adım · +{XP.day} XP seri ödülü
           </Text>
           <View style={styles.parts}>
             {plan.parts.map((p) => (

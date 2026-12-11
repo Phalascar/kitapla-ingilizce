@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Button, Card, Row, SectionTitle } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { PoolWord } from '@/lib/games/pool';
+import { sfx } from '@/lib/sfx';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
@@ -199,6 +200,9 @@ export function GameResult({
 }) {
   const theme = useTheme();
   const record = score > best && best > 0;
+  useEffect(() => {
+    sfx(record ? 'chest' : 'complete');
+  }, [record]);
   return (
     <View style={{ gap: Spacing.three, width: '100%' }}>
       <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>

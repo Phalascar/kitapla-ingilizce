@@ -13,19 +13,16 @@ export default function AppTabs() {
       <TabList asChild>
         <BottomBar>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton icon="☀️">Bugün</TabButton>
-          </TabTrigger>
-          <TabTrigger name="study" href="/study" asChild>
-            <TabButton icon="🗺️">Yol</TabButton>
-          </TabTrigger>
-          <TabTrigger name="words" href="/words" asChild>
-            <TabButton icon="🔤">Kelimeler</TabButton>
-          </TabTrigger>
-          <TabTrigger name="library" href="/library" asChild>
-            <TabButton icon="📚">Kütüphane</TabButton>
+            <TabButton icon="🏠">Öğren</TabButton>
           </TabTrigger>
           <TabTrigger name="games" href="/games" asChild>
-            <TabButton icon="🎮">Oyunlar</TabButton>
+            <TabButton icon="🎮">Oyna</TabButton>
+          </TabTrigger>
+          <TabTrigger name="library" href="/library" asChild>
+            <TabButton icon="📚">Oku</TabButton>
+          </TabTrigger>
+          <TabTrigger name="me" href="/me" asChild>
+            <TabButton icon="🙂">Ben</TabButton>
           </TabTrigger>
         </BottomBar>
       </TabList>

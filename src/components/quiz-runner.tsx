@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Body, Button, Card, ProgressBar, Row } from '@/components/ui';
 import { shuffle } from '@/lib/games/pool';
 import { correctText, isCorrect, type Question } from '@/lib/quiz';
+import { sfx } from '@/lib/sfx';
 import { speak } from '@/lib/speech';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -37,6 +38,7 @@ export function QuizRunner({
   const answer = (value: string | number) => {
     if (answered !== null) return;
     const ok = isCorrect(q, value);
+    sfx(ok ? 'correct' : 'wrong');
     setAnswered(ok);
     if (ok) setCorrect(correct + 1);
     else setWrong([...wrong, q]);

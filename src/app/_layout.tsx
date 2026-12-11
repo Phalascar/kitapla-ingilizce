@@ -4,19 +4,25 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { syncReminders } from '@/lib/reminders';
+import { configureFeedback } from '@/lib/sfx';
 import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
 function AppStack() {
   const { ready, state } = useStore();
-  const { reminder, hour, minute, grammarDay } = state.settings;
+  const { reminder, hour, minute, grammarDay, sound, haptics } = state.settings;
   const completed = state.today.completed;
 
   // kayıtlı ilerleme yüklenince açılış ekranını kapat
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  // ses efektleri ve titreşim ayarı
+  useEffect(() => {
+    configureFeedback({ sound, haptics });
+  }, [sound, haptics]);
 
   // hatırlatma bildirimlerini her açılışta ve ayar değişince yeniden kur
   useEffect(() => {
@@ -44,6 +50,7 @@ function AppStack() {
       <Stack.Screen name="daily" />
       <Stack.Screen name="vocab/[tier]" />
       <Stack.Screen name="vocab/list" />
+      <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
     </Stack>
   );
 }

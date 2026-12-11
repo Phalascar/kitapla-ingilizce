@@ -5,9 +5,13 @@ import { LESSONS, reviewQuestions, type GrammarLesson } from './grammar';
 import type { Question } from './quiz';
 import { hashString, seededShuffle } from './seed';
 import type { AppState } from './store';
-import { dueWords, newWords, setReviewWords, tierForLevel, type TierId, type VWord } from './vocab';
+import { dueWords, newPictureWords, newWords, picture, setReviewWords, tierForLevel, type TierId, type VWord } from './vocab';
 
-export type WordMode = 'en-tr' | 'tr-en' | 'listen';
+/**
+ * en-tr: İngilizce → Türkçe anlam · tr-en: Türkçe → İngilizce · listen: dinle → anlam
+ * pic: kelimeyi duy → resmi seç · pic-en: resmi gör → İngilizcesini seç
+ */
+export type WordMode = 'en-tr' | 'tr-en' | 'listen' | 'pic' | 'pic-en';
 
 export type Step =
   /** kelime sorusu; fresh: ilk kez soruluyor ("Bilmiyorum, öğret" seçeneği var) */
@@ -26,10 +30,15 @@ const id = (p: string) => `${p}-${++uid}`;
 
 const wordStep = (word: VWord, mode: WordMode, fresh: boolean): Step => ({ t: 'word', id: id('w'), word, mode, fresh });
 
-/** Tekrar sorusunun biçimi: sırayla İngilizce→Türkçe, Türkçe→İngilizce, dinleme */
-function reviewMode(i: number): WordMode {
-  return (['tr-en', 'listen', 'en-tr'] as const)[i % 3];
+/** Tekrar sorusunun biçimi: sırayla Türkçe→İngilizce, dinleme, İngilizce→Türkçe; resmi olan kelimede resimli */
+function reviewMode(i: number, word?: VWord): WordMode {
+  const mode = (['tr-en', 'listen', 'en-tr'] as const)[i % 3];
+  if (word && picture(word.w)) return mode === 'listen' ? 'pic' : mode === 'en-tr' ? 'pic-en' : mode;
+  return mode;
 }
+
+/** Yeni kelimenin ilk sorusu: çocuk modunda resmi varsa "duy ve resmi seç" */
+const freshMode = (word: VWord, kid?: boolean): WordMode => (kid && picture(word.w) ? 'pic' : 'en-tr');
 
 /** Cümleyi kelime kartlarına böler (sıralama sorusu için). */
 export function sentenceOrder(sentence: string, tr?: string): Question {
@@ -42,14 +51,18 @@ const short = (s: string, max = 9) => s.split(/\s+/).length <= max;
 // ---------- Kelime Kulesi ----------
 
 /** Bir setten yeni kelimeler (+ zamanı gelmiş birkaç tekrar). */
-export function vocabSession(tier: TierId, p: AppState['vocab'], opts: { set?: number; n?: number; review?: boolean }): Step[] {
-  const n = opts.n ?? 8;
+export function vocabSession(
+  tier: TierId,
+  p: AppState['vocab'],
+  opts: { set?: number; n?: number; review?: boolean; kid?: boolean },
+): Step[] {
+  const n = opts.n ?? (opts.kid ? 6 : 8);
   if (opts.review) {
     const words = opts.set !== undefined ? setReviewWords(tier, opts.set, p, n) : dueWords(p, n);
-    return words.map((w, i) => wordStep(w, reviewMode(i), false));
+    return words.map((w, i) => wordStep(w, reviewMode(i, w), false));
   }
-  const fresh = newWords(tier, p, n, opts.set).map((w) => wordStep(w, 'en-tr', true));
-  const reviews = dueWords(p, 3).map((w, i) => wordStep(w, reviewMode(i), false));
+  const fresh = newWords(tier, p, n, opts.set).map((w) => wordStep(w, freshMode(w, opts.kid), true));
+  const reviews = dueWords(p, 3).map((w, i) => wordStep(w, reviewMode(i, w), false));
   // tekrarlar araya serpiştirilir
   const out = [...fresh];
   reviews.forEach((r, i) => out.splice(Math.min(out.length, 2 + i * 3), 0, r));
@@ -73,9 +86,10 @@ export type DailyPart = { icon: string; label: string; count: number };
  * öğrenilen gramerden kısa sorular. Aynı gün aynı cümleler gelir.
  */
 export function dailySession(s: AppState, round = 0): { steps: Step[]; parts: DailyPart[] } {
+  if (s.settings.kid) return kidSession(s, round);
   const seed = `${s.today.date}-${round}`;
   const tier = tierForLevel(s.level);
-  const reviews = dueWords(s.vocab, 3).map((w, i) => wordStep(w, reviewMode(i + hashString(seed)), false));
+  const reviews = dueWords(s.vocab, 3).map((w, i) => wordStep(w, reviewMode(i + hashString(seed), w), false));
   const fresh = newWords(tier, s.vocab, s.settings.newPerDay).map((w) => wordStep(w, 'en-tr', true));
 
   // cümle kurma: gramer derslerindeki çeviri soruları
@@ -142,6 +156,43 @@ export function dailySession(s: AppState, round = 0): { steps: Step[]; parts: Da
     { icon: '🎧', label: 'dinleme', count: count('quiz', (x) => x.t === 'quiz' && !!x.listen) },
     { icon: '🗣️', label: 'konuşma', count: count('speak') },
     { icon: '✍️', label: 'gramer', count: count('quiz', (x) => x.t === 'quiz' && !!x.tag?.startsWith('Gramer')) },
+  ].filter((x) => x.count > 0);
+  return { steps, parts };
+}
+
+/**
+ * Çocuk modu günlük dersi: kısa, resimli ve sesli. Yeni kelimeler önce somut
+ * (resmi olan) kelimelerden seçilir; uzun cümle kurma ve gramer soruları yok.
+ */
+function kidSession(s: AppState, round: number): { steps: Step[]; parts: DailyPart[] } {
+  const seed = `${s.today.date}-${round}`;
+  const tier = tierForLevel(s.level);
+  const reviews = dueWords(s.vocab, 3).map((w, i) => wordStep(w, reviewMode(i + hashString(seed), w), false));
+  const freshWords = newPictureWords(tier, s.vocab, s.settings.newPerDay);
+  const fresh = freshWords.map((w) => wordStep(w, freshMode(w, true), true));
+  // kısa örnek cümle: dinle ve sırala, sonra (açıksa) sesli söyle
+  const sentences = freshWords.map((w) => w.ex).filter((x) => x && short(x, 8) && !/[\/…]/.test(x));
+  const listen: Step[] = sentences[0]
+    ? [{ t: 'quiz', id: id('l'), q: sentenceOrder(sentences[0]), listen: true, tag: 'Dinle ve sırala' }]
+    : [];
+  const say = s.settings.speakOff ? undefined : (sentences[1] ?? freshWords.find((w) => picture(w.w))?.w);
+  const speak: Step[] = say ? [{ t: 'speak', id: id('s'), text: say }] : [];
+
+  const steps: Step[] = [];
+  const push = (x: Step | undefined) => x && steps.push(x);
+  push(reviews.shift());
+  push(fresh.shift());
+  push(fresh.shift());
+  push(reviews.shift());
+  push(fresh.shift());
+  push(listen.shift());
+  for (const rest of [fresh, reviews, speak]) while (rest.length) push(rest.shift());
+
+  const parts: DailyPart[] = [
+    { icon: '🖼️', label: 'yeni kelime', count: freshWords.length },
+    { icon: '🔁', label: 'tekrar', count: steps.filter((x) => x.t === 'word' && !x.fresh).length },
+    { icon: '🎧', label: 'dinleme', count: steps.filter((x) => x.t === 'quiz').length },
+    { icon: '🗣️', label: 'konuşma', count: steps.filter((x) => x.t === 'speak').length },
   ].filter((x) => x.count > 0);
   return { steps, parts };
 }

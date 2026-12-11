@@ -15,9 +15,13 @@ import { useDictEntry } from '@/lib/dictionary';
 import type { Step, WordMode } from '@/lib/lesson';
 import { correctText, isCorrect } from '@/lib/quiz';
 import { seededShuffle } from '@/lib/seed';
+import { sfx } from '@/lib/sfx';
 import { speak } from '@/lib/speech';
 import { MAX_LESSON_XP, useStore } from '@/lib/store';
-import { distractors, POS_TR, type VWord } from '@/lib/vocab';
+import { distractors, picture, pictureDistractors, POS_TR, type VWord } from '@/lib/vocab';
+
+/** Yanlış cevaptan sonra kelime başka bir biçimde yeniden sorulur */
+const AGAIN: Record<WordMode, WordMode> = { 'en-tr': 'tr-en', listen: 'tr-en', 'tr-en': 'listen', pic: 'pic-en', 'pic-en': 'pic' };
 
 export type LessonSummary = {
   correct: number;
@@ -70,6 +74,7 @@ export function LessonRunner({
     const acc = s.total ? s.correct / s.total : 1;
     const xp = Math.min(MAX_LESSON_XP, 5 + s.correct * 2 + (acc >= 0.9 ? 5 : 0) + Math.min(10, s.bestCombo));
     finishSession(xp, { daily, spoken: s.spoken });
+    sfx('complete');
     setSummary({
       correct: s.correct,
       total: s.total,
@@ -90,6 +95,7 @@ export function LessonRunner({
   /** sonucu sayar; first: bu adım ilk kez mi soruluyor (puan için) */
   const score = (ok: boolean, first: boolean, extra?: Partial<typeof stats>) => {
     const combo = ok ? stats.combo + 1 : 0;
+    sfx(!ok ? 'wrong' : combo >= 3 && combo % 3 === 0 ? 'combo' : 'correct');
     const s = {
       ...stats,
       correct: stats.correct + (ok ? 1 : 0),
@@ -114,7 +120,7 @@ export function LessonRunner({
       setTaught([...taught, word.w]);
       return q;
     }
-    const again: Step = { t: 'word', id: `${step.id}-r${q.length}`, word, mode: mode === 'tr-en' ? 'listen' : 'tr-en', fresh: false };
+    const again: Step = { t: 'word', id: `${step.id}-r${q.length}`, word, mode: AGAIN[mode], fresh: false };
     q.splice(Math.min(q.length, index + 4), 0, again);
     setQueue(q);
     setTaught([...taught, word.w]);
@@ -137,11 +143,17 @@ export function LessonRunner({
       } else vocabAnswer(word.w, 'correct');
       score(true, !wasTaught, { learned });
       setFeedback({ ok: true, answer: `${word.w} = ${word.tr}` });
+      if (mode === 'pic-en') speak(word.w);
     } else {
       if (!fresh && !wasTaught) vocabAnswer(word.w, 'wrong');
       score(false, !wasTaught);
       teachAndRequeue(word, mode);
-      setFeedback({ ok: false, answer: mode === 'tr-en' ? word.w : `${word.w} = ${word.tr}`, note: picked ? `Senin seçimin: ${picked}` : undefined });
+      const pic = picture(word.w);
+      setFeedback({
+        ok: false,
+        answer: mode === 'tr-en' ? word.w : `${pic && mode.startsWith('pic') ? `${pic} ` : ''}${word.w} = ${word.tr}`,
+        note: picked ? `Senin seçimin: ${picked}` : undefined,
+      });
     }
   };
 
@@ -333,27 +345,83 @@ function WordQuestion({
 }) {
   const theme = useTheme();
   const { word, mode, fresh } = step;
-  const [options] = useState(() => seededShuffle([word, ...distractors(word, step.id)], `${step.id}-o`));
+  const pic = picture(word.w);
+  // resmi olmayan kelimede resimli biçim istenirse normal soruya dön
+  const m: WordMode = !pic && (mode === 'pic' || mode === 'pic-en') ? (mode === 'pic' ? 'listen' : 'en-tr') : mode;
+  const [options] = useState(() =>
+    seededShuffle([word, ...(m === 'pic' || m === 'pic-en' ? pictureDistractors(word, step.id) : distractors(word, step.id))], `${step.id}-o`),
+  );
   const [picked, setPicked] = useState<string | null>(null);
-  const toEnglish = mode === 'tr-en';
+  const toEnglish = m === 'tr-en' || m === 'pic-en';
 
   useEffect(() => {
-    if (mode !== 'tr-en') speak(word.w);
-  }, [mode, word.w]);
+    if (m !== 'tr-en' && m !== 'pic-en') speak(word.w);
+  }, [m, word.w]);
 
   const label = (v: VWord) => (toEnglish ? v.w : v.tr);
   const done = answered !== null;
+
+  if (m === 'pic') {
+    return (
+      <View style={{ gap: 14 }}>
+        <Text style={[styles.tag, { color: fresh ? theme.success : theme.sky }]}>{fresh ? '🌱 Yeni kelime' : '🖼️ Dinle ve resmi seç'}</Text>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Text style={[styles.question, { color: theme.textSecondary }]}>Hangisi?</Text>
+          <Pressable
+            onPress={() => speak(word.w)}
+            accessibilityRole="button"
+            accessibilityLabel={`${word.w} dinle`}
+            style={({ pressed }) => [styles.picWord, { backgroundColor: theme.sky, borderColor: '#1C86D1' }, pressed && { borderBottomWidth: 2, marginTop: 3 }]}>
+            <Text style={styles.picWordText}>🔊 {word.w}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.grid}>
+          {options.map((o) => {
+            const isAnswer = o.w === word.w;
+            const bg = done && isAnswer ? theme.successSoft : done && picked === o.w ? theme.dangerSoft : theme.backgroundElement;
+            const border = done && isAnswer ? theme.success : done && picked === o.w ? theme.danger : theme.border;
+            return (
+              <Pressable
+                key={o.w}
+                disabled={done}
+                onPress={() => {
+                  setPicked(o.w);
+                  onAnswer(isAnswer, `${picture(o.w)} ${o.w}`);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={o.tr}
+                style={({ pressed }) => [styles.tile, { backgroundColor: bg, borderColor: border }, pressed && { borderBottomWidth: 2, marginTop: 3 }]}>
+                <Text style={styles.tileEmoji}>{picture(o.w)}</Text>
+                {done ? <Text style={{ color: theme.text, fontWeight: '800' }}>{o.w}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        {fresh && !done ? <Button label="🙋 Bilmiyorum, öğret" variant="secondary" onPress={onTeachMe} /> : null}
+      </View>
+    );
+  }
 
   return (
     <View style={{ gap: 14 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={[styles.tag, { color: fresh ? theme.success : theme.tint }]}>
-          {fresh ? '🌱 Yeni kelime' : mode === 'listen' ? '🎧 Dinle ve seç' : '🔁 Tekrar'}
+          {fresh ? (word.tier === 'PV' || word.tier === 'ID' ? '🌱 Yeni kalıp' : '🌱 Yeni kelime') : m === 'listen' ? '🎧 Dinle ve seç' : m === 'pic-en' ? '🖼️ Bu ne?' : '🔁 Tekrar'}
         </Text>
         <LevelBadge level={word.lvl} />
       </Row>
 
-      {mode === 'listen' && !done ? (
+      {m === 'pic-en' ? (
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <Text style={[styles.question, { color: theme.textSecondary }]}>İngilizcesi hangisi?</Text>
+          <Text style={styles.bigPic}>{pic}</Text>
+          {done ? (
+            <Pressable onPress={() => speak(word.w)} hitSlop={6}>
+              <Text style={[styles.bigWord, { color: theme.text }]}>🔊 {word.w}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : m === 'listen' && !done ? (
         <View style={{ gap: 10 }}>
           <Text style={[styles.question, { color: theme.text }]}>Duyduğun kelime ne demek?</Text>
           <ListenButton text={word.w} auto={false} />
@@ -420,6 +488,7 @@ export function TeachCard({ word, onNext }: { word: VWord; onNext: () => void })
           <Text style={{ color: theme.textSecondary, fontWeight: '800' }}>{POS_TR[word.pos] ?? ''}</Text>
           <LevelBadge level={word.lvl} />
         </Row>
+        {picture(word.w) ? <Text style={styles.teachPic}>{picture(word.w)}</Text> : null}
         <Pressable onPress={() => speak(word.w)} hitSlop={6}>
           <Text style={[styles.bigWord, { color: theme.text }]}>🔊 {word.w}</Text>
         </Pressable>
@@ -539,6 +608,22 @@ const styles = StyleSheet.create({
   bigWord: { fontSize: 38, fontWeight: '900', letterSpacing: -0.5 },
   option: { borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingVertical: 15, paddingHorizontal: 16 },
   optionText: { fontSize: 18, fontWeight: '700' },
+  picWord: { borderWidth: 2, borderBottomWidth: 5, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 26 },
+  picWordText: { color: '#FFFFFF', fontSize: 30, fontWeight: '900' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
+  tile: {
+    width: '46%',
+    aspectRatio: 1.15,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tileEmoji: { fontSize: 64 },
+  bigPic: { fontSize: 110, lineHeight: 130 },
+  teachPic: { fontSize: 84, lineHeight: 100, textAlign: 'center' },
   listen: {
     width: 96,
     height: 96,

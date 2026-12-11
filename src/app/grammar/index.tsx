@@ -9,7 +9,7 @@ export default function GrammarScreen() {
   const done = LESSONS.filter((l) => state.grammar[l.id]?.done).length;
   return (
     <Screen tabBar={false}>
-      <BackLink fallback="/study" />
+      <BackLink fallback="/" />
       <Title sub={`${done}/${LESSONS.length} ders · her ders kısa bilgi kartları ve sorulardan oluşur`}>Gramer Yolu ✍️</Title>
       <GrammarLane />
     </Screen>

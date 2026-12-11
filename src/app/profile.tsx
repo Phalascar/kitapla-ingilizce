@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { BackLink, Body, Button, Card, Chip, LevelBadge, Row, Screen, SectionTitle, Title, confirmAsync } from '@/components/ui';
 import { LESSONS } from '@/lib/grammar';
 import { ALL_NODES, isNodeDone } from '@/lib/path';
 import { WEEKDAYS } from '@/lib/quests';
 import { REMINDERS_SUPPORTED, requestReminderPermission } from '@/lib/reminders';
+import { sfx } from '@/lib/sfx';
+import { checkVoices, openTtsSettings, openTtsStore, speak, TTS_HELP, type VoiceStatus } from '@/lib/speech';
 import { currentStreak, useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -33,8 +35,14 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const { state, resetAll, setSettings } = useStore();
   const [permMsg, setPermMsg] = useState('');
+  const [voice, setVoice] = useState<VoiceStatus | null>(null);
   const finished = Object.values(state.books).filter((b) => b.finished).length;
   const s = state.settings;
+
+  function soundTest() {
+    speak('Hello! This is a sound test. Can you hear me?');
+    void checkVoices().then(setVoice);
+  }
 
   async function reset() {
     if (await confirmAsync('İlerlemeyi sıfırla', 'Seviyen, serin, XP ve kelime defterin silinecek. Emin misin?')) {
@@ -60,6 +68,57 @@ export default function ProfileScreen() {
     <Screen tabBar={false}>
       <BackLink fallback="/" />
       <Title>Profil ve ayarlar</Title>
+
+      <Card>
+        <SectionTitle>🧒 Kim kullanıyor?</SectionTitle>
+        <Body muted>Çocuk modunda renkler tatlılaşır, sorular resimli olur, dersler kısalır ve TOEFL gizlenir.</Body>
+        <View style={styles.chips}>
+          <Chip label="🧒 Çocuk modu" active={s.kid} onPress={() => setSettings({ kid: true })} />
+          <Chip label="🧑 Genç / yetişkin" active={!s.kid} onPress={() => setSettings({ kid: false })} />
+        </View>
+      </Card>
+
+      <Card>
+        <SectionTitle>🔊 Ses ve titreşim</SectionTitle>
+        <Body muted>Kelimeleri telefonun kendi İngilizce sesi okur. Ses gelmiyorsa önce medya sesini aç, sonra buradan dene.</Body>
+        <Button label="🔊 Ses testi" variant="secondary" onPress={soundTest} />
+        {voice ? (
+          voice.english ? (
+            <Body muted>
+              ✅ Telefonunda {voice.english} İngilizce ses var{voice.voice ? ` (kullanılan: ${voice.voice})` : ''}. Duymadıysan medya
+              sesini kontrol et.
+            </Body>
+          ) : (
+            <View style={{ gap: 8 }}>
+              <Body>⚠️ {voice.total ? 'Telefonunda İngilizce ses yok.' : 'Telefonunda okuma motoru bulunamadı.'}</Body>
+              <Body muted>{TTS_HELP}</Body>
+              {Platform.OS === 'android' ? (
+                <Row style={{ gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button small label="Google Play" variant="secondary" onPress={openTtsStore} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button small label="Ayarları aç" onPress={openTtsSettings} />
+                  </View>
+                </Row>
+              ) : null}
+            </View>
+          )
+        ) : null}
+        <View style={styles.chips}>
+          <Chip
+            label={s.sound ? '🔔 Efekt sesleri açık' : '🔕 Efekt sesleri kapalı'}
+            active={s.sound}
+            onPress={() => {
+              setSettings({ sound: !s.sound });
+              if (!s.sound) setTimeout(() => sfx('correct'), 50);
+            }}
+          />
+          {Platform.OS !== 'web' ? (
+            <Chip label={s.haptics ? '📳 Titreşim açık' : '📴 Titreşim kapalı'} active={s.haptics} onPress={() => setSettings({ haptics: !s.haptics })} />
+          ) : null}
+        </View>
+      </Card>
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>

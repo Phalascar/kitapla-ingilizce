@@ -13,7 +13,7 @@ export default function ToeflScreen() {
 
   return (
     <Screen tabBar={false}>
-      <BackLink fallback="/study" />
+      <BackLink fallback="/me" />
       <Title sub="Yeni TOEFL iBT (Ocak 2026) görev tiplerine göre alıştırmalar.">TOEFL hazırlık 🎓</Title>
 
       {sections.map((sec) => (

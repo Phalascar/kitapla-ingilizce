@@ -9,7 +9,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
-import { TIER_WORDS, TIERS, tierStats, type TierId, type VWord } from '@/lib/vocab';
+import { ALL_TIERS, picture, TIER_WORDS, tierInfo, tierStats, type TierId, type VWord } from '@/lib/vocab';
 
 type Filter = 'all' | 'new' | 'learning' | 'done';
 
@@ -17,8 +17,11 @@ export default function VocabListScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ tier: string }>();
   const { state } = useStore();
-  const tier = (TIERS.find((t) => t.id === params.tier)?.id ?? 'A1') as TierId;
-  const info = TIERS.find((t) => t.id === tier) ?? TIERS[0];
+  const tier = (ALL_TIERS.find((t) => t.id === params.tier)?.id ?? 'A1') as TierId;
+  const info = tierInfo(tier);
+  // kalıpların sözlük sayfası yok: dokununca örnek cümle okunur
+  const phrase = tier === 'PV' || tier === 'ID';
+  const unit = phrase ? 'kalıp' : 'kelime';
   const [filter, setFilter] = useState<Filter>('all');
   const stats = tierStats(tier, state.vocab);
 
@@ -40,8 +43,9 @@ export default function VocabListScreen() {
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 8 }}>
             <BackLink />
-            <Title sub={`${stats.total} kelime · ${stats.seen} öğrenildi · ${stats.mastered} tam oturdu`}>
-              {info.emoji} {info.name} ({tier})
+            <Title sub={`${stats.total} ${unit} · ${stats.seen} öğrenildi · ${stats.mastered} tam oturdu`}>
+              {info.emoji} {info.name}
+              {phrase ? '' : ` (${tier})`}
             </Title>
             <Row style={{ flexWrap: 'wrap' }}>
               <Chip label="Hepsi" active={filter === 'all'} onPress={() => setFilter('all')} />
@@ -53,17 +57,25 @@ export default function VocabListScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => router.push({ pathname: '/word/[w]', params: { w: item.w } })}
+            onPress={() => (phrase ? speak(item.ex) : router.push({ pathname: '/word/[w]', params: { w: item.w } }))}
             style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
             <Text style={{ width: 22 }}>{ICON[status(item)]}</Text>
             <Pressable onPress={() => speak(item.w)} hitSlop={8} accessibilityLabel={`${item.w} dinle`}>
               <Text style={{ fontSize: 18 }}>🔊</Text>
             </Pressable>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.word, { color: theme.text }]}>{item.w}</Text>
-              <Text style={{ color: theme.textSecondary }} numberOfLines={1}>
+              <Text style={[styles.word, { color: theme.text }]}>
+                {picture(item.w) ? `${picture(item.w)} ` : ''}
+                {item.w}
+              </Text>
+              <Text style={{ color: theme.textSecondary }} numberOfLines={phrase ? 2 : 1}>
                 {item.more}
               </Text>
+              {phrase && item.ex ? (
+                <Text style={{ color: theme.tint, fontStyle: 'italic', fontSize: 13 }} numberOfLines={2}>
+                  {item.ex}
+                </Text>
+              ) : null}
             </View>
             <LevelBadge level={item.lvl} />
           </Pressable>

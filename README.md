@@ -4,6 +4,13 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
 
 ## Neler var
 
+- **Dört sekme:** 🏠 Öğren, 🎮 Oyna, 📚 Oku, 🙂 Ben.
+  - **Öğren** ekranında tek bir büyük "Devam" düğmesi sıradaki doğru adımı açar: seviye testi, günün dersi, birikmiş tekrar ya da seçili yoldaki sıradaki durak. Altında ek görevler, günün sözü ve ilerleme haritaları var.
+  - **Ben** sekmesinde istatistikler, kelime defteri, sözlük, kelime listeleri, TOEFL ve ayarlar.
+- **İlk açılış:** Üç kısa soru: kim öğreniyor (çocuk / genç-yetişkin), günde ne kadar, ses geliyor mu? Sonra doğrudan ilk derse ya da seviye testine gidilir.
+- **🧒 Çocuk modu:** Pastel renkler, resimli sorular (kelimeyi duy → resmi seç, resmi gör → kelimeyi seç), kısa dersler; TOEFL, Kalıplar yolu ve gramer önerileri gizlenir. Ayarlardan açılıp kapanır.
+- **🔊 Ses:** Kelimeleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
+- **💬 Günün sözü:** Bilim insanları, filozoflar, yazarlar ve atasözlerinden her gün bir söz; dinlenebilir, dokununca Türkçesi ve kısa bir bilgi açılır. Yalnızca kaynağı belli sözler alındı; şarkı sözü yok.
 - **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
   - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
   - tekrar zamanı gelen kelimeler;
@@ -33,9 +40,10 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - İngilizce ve Türkçe arama, okunuş (IPA), kelime türleri, Türkçe anlamlar, İngilizce tanımlar ve örnek cümleler.
   - Eş anlamlılar, zıt anlamlılar, çekimler (fiil halleri, çoğul, karşılaştırma) ve kelime ailesi (isim, fiil, sıfat halleri).
 - **🗂️ Kelime defteri:** Aralıklı tekrar sistemi (SM-2'nin sadeleştirilmiş hali). Her kelimenin Türkçe karşılıkları, eş/zıt anlamlıları ve diğer halleri istenince açılır.
-- **🗺️ Yol (iki ayrı ilerleme haritası):**
+- **🗺️ Yollar (üç ayrı ilerleme haritası):**
   - **Kelime Yolu:** Kelime Kulesi setleri durak durak; her 5 setten sonra ödül sandığı.
   - **Gramer Yolu:** A1'den C1'e gramer dersleri; her 4 dersten sonra sandık, seviye sonunda kontrol sınavı. Derslerde yıldız (1–3) toplanır.
+  - **🧩 Kalıplar Yolu:** 100 phrasal verb (A2–B2) ve 80 deyim (A2–C1); her biri Türkçe anlamı ve örnek cümlesiyle, kelimeler gibi setler halinde ve aralıklı tekrarla.
 - **📘 Gramer:** A1–C1 arası 66 konu.
   - Dersler uzun konu anlatımı yerine oyun gibi ilerler: kısa bir bilgi kartı, hemen ardından onu deneyen sorular, sonra sıradaki kart. Sonunda sesli söyleme ve yıldız puanı var. Yanlış yapılan soru dersin sonunda bir kez daha gelir.
   - Tam konu özeti (Türkçe anlatım, örnekler, ipuçları, kitaplardan gerçek cümleler) istenince açılır.
@@ -96,7 +104,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 
 | Yol | İçerik |
 |---|---|
-| `src/app/` | Ekranlar (Expo Router): sekmeler (Bugün, Kütüphane, Kelimeler, Çalış, Oyunlar), `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `profile` |
+| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `profile` |
 | `src/lib/` | Veri erişimi, sözlük, kelime kökü bulma, aralıklı tekrar, kayıt (store), görevler, harita, gramer, bildirimler |
 | `src/lib/games/` | Oyunların kelime ve cümle havuzu, bulmaca ve kelime avı üreticileri |
 | `src/components/` | Ortak bileşenler; `games/` oyun ekranları, `quiz-runner` soru çözücü, `toefl-tasks` TOEFL alıştırmaları |
@@ -111,6 +119,8 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 | `scripts/build-dictionary.mts` | Sözlüğü Vikisözlük ve WordNet verilerinden üretir |
 | `scripts/build-apk.mjs` | Telefona kurulabilen APK'yı bu bilgisayarda derler (`npm run apk`) |
 | `scripts/build-grammar-examples.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, eş/zıt anlam oyunu verisi |
+| `scripts/build-phrases.mts` | Kalıplar Yolu verisi: phrasal verb'ler ve deyimler (`npm run phrases`) |
+| `scripts/build-sounds.mts` | Ses efektlerini (doğru, yanlış, seri, ders sonu, sandık) kodla üretir (`npm run sounds`) |
 | `scripts/build-vocab.mts` | Kelime Kulesi listeleri (A1 500, A2 1000, B1 1800, B2 2000 kelime): CEFR-J'den seviye seviye, Türkçe anlam ve kitaplardan örnek cümle |
 
 ## İçerik ve lisanslar
@@ -121,7 +131,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 - **Kelime seviyeleri ve Kelime Kulesi listeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
-- **Gramer ve TOEFL:** Bütün anlatımlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
+- **Gramer, TOEFL, phrasal verb'ler ve deyimler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
 
 Uygulama kodunun lisansı henüz seçilmedi.
 
@@ -131,3 +141,6 @@ Uygulama kodunun lisansı henüz seçilmedi.
 - Dinleme için LibriVox sesli kitapları
 - Konuşma alıştırmalarında kendi sesini kaydedip dinleme ve telaffuz puanı
 - Sunucuyu yayına alma (EAS Hosting), hesap ve cihazlar arası senkronizasyon
+- Dedektif ve saklı nesne oyunları (ör. "anahtar nerede?")
+- Önceden kaydedilmiş doğal seslendirmeler ve çocuklar için animasyonlu dersler
+- Sunucu gerektirenler: yapay zekâ ile konuşma pratiği, essay puanlama, telifsiz film sahneleriyle kısa dikey videolar

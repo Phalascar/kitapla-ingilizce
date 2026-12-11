@@ -57,6 +57,12 @@ export type Settings = {
   gameLevel: Level | null;
   /** konuşma alıştırmaları kapalı (mikrofon kullanmadan) */
   speakOff: boolean;
+  /** doğru/yanlış ses efektleri */
+  sound: boolean;
+  /** dokunma titreşimi */
+  haptics: boolean;
+  /** çocuk modu: tatlı tema, resimli sorular, kısa dersler, TOEFL gizli */
+  kid: boolean;
 };
 
 /** Bir oyundan kazanılabilecek en fazla XP (puan kasılmasın) */
@@ -85,6 +91,8 @@ export type AppState = {
   vocab: Record<string, VocabProgress>;
   /** günlük dersin açılışta en son gösterildiği gün */
   dailyShown: string | null;
+  /** ilk açılış soruları (kim öğreniyor, günlük hedef) cevaplandı */
+  onboarded: boolean;
   settings: Settings;
 };
 
@@ -96,6 +104,9 @@ export const DEFAULT_SETTINGS: Settings = {
   newPerDay: 5,
   gameLevel: null,
   speakOff: false,
+  sound: true,
+  haptics: true,
+  kid: false,
 };
 
 export function dateKey(d = new Date()): string {
@@ -130,6 +141,7 @@ function emptyDay(s?: Pick<AppState, 'settings' | 'words' | 'grammar'>): DayStat
       grammarDay: s?.settings.grammarDay ?? DEFAULT_SETTINGS.grammarDay,
       deckSize: s ? Object.keys(s.words).length : 0,
       lessonsDone: s ? Object.values(s.grammar).filter((p) => p.done).length : 0,
+      kid: s?.settings.kid,
     }),
     completed: false,
   };
@@ -154,6 +166,7 @@ function initialState(): AppState {
     daily: {},
     vocab: {},
     dailyShown: null,
+    onboarded: false,
     settings: DEFAULT_SETTINGS,
   };
 }
@@ -209,6 +222,8 @@ function migrate(saved: AppState): AppState {
     daily: saved.daily ?? {},
     vocab: saved.vocab ?? {},
     dailyShown: saved.dailyShown ?? null,
+    // eski kullanıcılar seviye testini yaptıysa açılış sorularını görmez
+    onboarded: saved.onboarded ?? saved.testDone,
     settings: { ...DEFAULT_SETTINGS, ...saved.settings },
   };
   if (s.today.date !== dateKey()) return { ...s, today: emptyDay(s) };
@@ -253,6 +268,8 @@ type Actions = {
   openChest: (nodeId: string) => void;
   /** günlük ders açılışta gösterildi */
   markDailyShown: () => void;
+  /** açılış soruları bitti */
+  finishOnboarding: (o: { kid: boolean; newPerDay: number; level?: Level }) => void;
   resetAll: () => void;
 };
 
@@ -443,6 +460,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           s.path[nodeId] ? s : { ...s, path: { ...s.path, [nodeId]: Date.now() }, xp: s.xp + XP.chest },
         ),
       markDailyShown: () => update((s) => ({ ...s, dailyShown: s.today.date })),
+      finishOnboarding: ({ kid, newPerDay, level }) =>
+        update((s) => ({
+          ...s,
+          onboarded: true,
+          ...(level ? { level, testDone: true } : {}),
+          settings: { ...s.settings, kid, newPerDay, ...(kid ? { gameLevel: 'A1' as Level } : {}) },
+        })),
       resetAll: () => setState(initialState()),
     }),
     [update],
@@ -450,6 +474,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ state, ready, ...actions }), [state, ready, actions]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+/** Çocuk modu açık mı? (sağlayıcının dışında da güvenle çağrılabilir; tema bunu kullanır) */
+export function useKidMode(): boolean {
+  return useContext(StoreContext)?.state.settings.kid ?? false;
 }
 
 export function useStore(): Store {

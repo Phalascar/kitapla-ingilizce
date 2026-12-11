@@ -1,15 +1,16 @@
+// "Ben" sekmesi: istatistiklerim, kelime defterim, sözlük, kelime listeleri ve ayarlar.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { shade } from '@/components/learning-map';
-import { Body, Button, Card, Chip, LevelBadge, ProgressBar, Row, Screen, SectionTitle, Title } from '@/components/ui';
+import { Body, Button, Card, Chip, LevelBadge, Pill, Row, Screen, SectionTitle } from '@/components/ui';
 import { preloadDictionary, searchDictionary, type SearchHit } from '@/lib/dictionary';
 import { isDue, strength, type Strength } from '@/lib/srs';
 import { speak } from '@/lib/speech';
-import { useStore } from '@/lib/store';
+import { ROUTES } from '@/lib/routes';
+import { currentStreak, useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
-import { currentSet, dueCount, tierForLevel, TIERS, tierStats } from '@/lib/vocab';
+import { ALL_TIERS, tierStats } from '@/lib/vocab';
 
 const STRENGTH_LABEL: Record<Strength, string> = { yeni: 'Yeni', öğreniliyor: 'Öğreniliyor', öğrenildi: 'Öğrenildi' };
 const openWord = (w: string) => router.push({ pathname: '/word/[w]', params: { w } });
@@ -32,65 +33,6 @@ function HitRow({ hit }: { hit: SearchHit }) {
       </View>
       <Text style={{ color: theme.textSecondary, fontSize: 20 }}>›</Text>
     </Pressable>
-  );
-}
-
-/** Kelime Kulesi: seviye seviye kelime listeleri ve ilerleme */
-function WordTower() {
-  const theme = useTheme();
-  const { state } = useStore();
-  const mine = tierForLevel(state.level);
-  const due = dueCount(state.vocab);
-  return (
-    <View style={{ gap: 10 }}>
-      {TIERS.map((t) => {
-        const st = tierStats(t.id, state.vocab);
-        const cur = currentSet(t.id, state.vocab);
-        const isMine = t.id === mine;
-        return (
-          <Card key={t.id} style={isMine ? { borderColor: t.color } : undefined}>
-            <Row style={{ gap: 12 }}>
-              <View style={[styles.tierIcon, { backgroundColor: t.color, borderColor: shade(t.color) }]}>
-                <Text style={{ fontSize: 26 }}>{t.emoji}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Text style={[styles.tierName, { color: theme.text }]}>
-                    {t.name} <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{t.en}</Text>
-                  </Text>
-                  <LevelBadge level={t.id} />
-                </Row>
-                <ProgressBar value={st.seen / st.total} color={t.color} />
-                <Text style={{ color: theme.textSecondary, fontWeight: '700', fontSize: 13 }}>
-                  {st.seen}/{st.total} kelime{isMine ? ' · senin seviyen' : ''}
-                </Text>
-              </View>
-            </Row>
-            <Row style={{ gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Button
-                  small
-                  label={cur < 0 ? 'Bitti 🎉' : st.seen ? 'Devam et' : 'Başla'}
-                  variant={isMine ? 'primary' : 'secondary'}
-                  disabled={cur < 0}
-                  onPress={() => router.push({ pathname: '/vocab/[tier]', params: { tier: t.id, set: String(cur) } })}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button small label="Liste" variant="secondary" onPress={() => router.push({ pathname: '/vocab/list', params: { tier: t.id } })} />
-              </View>
-            </Row>
-          </Card>
-        );
-      })}
-      {due > 0 ? (
-        <Button
-          label={`🔁 Kelime tekrarı (${due})`}
-          variant="gold"
-          onPress={() => router.push({ pathname: '/vocab/[tier]', params: { tier: mine, review: '1' } })}
-        />
-      ) : null}
-    </View>
   );
 }
 
@@ -153,9 +95,47 @@ function DictionarySearch() {
   );
 }
 
-export default function WordsScreen() {
+function Header() {
+  const theme = useTheme();
+  const { state } = useStore();
+  const kid = state.settings.kid;
+  const learned = ALL_TIERS.reduce((n, t) => n + tierStats(t.id, state.vocab).seen, 0);
+  const books = Object.values(state.books).filter((b) => b.finished).length;
+  return (
+    <View style={{ gap: 14 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row style={{ gap: 12 }}>
+          <View style={[styles.avatar, { backgroundColor: theme.tintSoft, borderColor: theme.tint }]}>
+            <Text style={{ fontSize: 34 }}>{kid ? '🧸' : '🙂'}</Text>
+          </View>
+          <View style={{ gap: 4 }}>
+            <Text style={[styles.name, { color: theme.text }]}>Ben</Text>
+            {state.level ? <LevelBadge level={state.level} /> : null}
+          </View>
+        </Row>
+        <Pressable
+          onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="Ayarlar"
+          style={({ pressed }) => [styles.gear, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && { opacity: 0.6 }]}>
+          <Text style={{ fontSize: 18 }}>⚙️</Text>
+          <Text style={{ color: theme.text, fontWeight: '900' }}>Ayarlar</Text>
+        </Pressable>
+      </Row>
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Pill icon="🔥" label={`${currentStreak(state)} gün`} color={theme.fire} />
+        <Pill icon="⭐" label={`${state.xp} XP`} color={theme.gold} />
+        <Pill icon="🔤" label={`${learned} kelime`} color={theme.tint} />
+        <Pill icon="📚" label={`${books} kitap`} color={theme.success} />
+      </Row>
+    </View>
+  );
+}
+
+export default function MeScreen() {
   const theme = useTheme();
   const { state, removeWord } = useStore();
+  const kid = state.settings.kid;
   const [filter, setFilter] = useState<Strength | 'all'>('all');
   const cards = Object.values(state.words).sort((a, b) => b.addedAt - a.addedAt);
   const due = cards.filter((c) => isDue(c)).length;
@@ -165,9 +145,7 @@ export default function WordsScreen() {
 
   return (
     <Screen>
-      <Title sub="Seviye seviye kelime öğren: şıklardan seç, bilmiyorsan “öğret” de.">Kelimeler 🔤</Title>
-      <SectionTitle>🗼 Kelime Kulesi</SectionTitle>
-      <WordTower />
+      <Header />
 
       <SectionTitle>📖 Sözlük</SectionTitle>
       <Body muted>25 bin kelime: anlamlar, telaffuz, fiil halleri, eş ve zıt anlamlılar. İnternetsiz çalışır.</Body>
@@ -235,14 +213,38 @@ export default function WordsScreen() {
           );
         })}
       </View>
+
+      <SectionTitle>📋 Kelime listeleri</SectionTitle>
+      <Body muted>Her seviyenin bütün kelimeleri; öğrendiklerin işaretli.</Body>
+      <Row style={{ flexWrap: 'wrap' }}>
+        {ALL_TIERS.map((t) => (
+          <Chip
+            key={t.id}
+            label={`${t.emoji} ${t.id === 'PV' || t.id === 'ID' ? t.name : t.id}`}
+            onPress={() => router.push({ pathname: '/vocab/list', params: { tier: t.id } })}
+          />
+        ))}
+      </Row>
+
+      {kid ? null : (
+        <Card>
+          <SectionTitle>🎓 TOEFL hazırlık</SectionTitle>
+          <Body>
+            Yeni TOEFL iBT görev tiplerine göre alıştırmalar: kelime tamamlama, okuma, dinleme, cümle kurma, e-posta ve akademik
+            tartışma yazma, konuşma pratiği ve akademik kelimeler.
+          </Body>
+          <Button label="TOEFL bölümünü aç" variant="secondary" onPress={() => router.push(ROUTES.toefl)} />
+        </Card>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14 },
-  tierIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5 },
-  tierName: { fontSize: 17, fontWeight: '900' },
+  avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 26, fontWeight: '900' },
+  gear: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
   statBig: { fontSize: 26, fontWeight: '800' },
   word: { fontSize: 18, fontWeight: '700' },
   search: { borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },

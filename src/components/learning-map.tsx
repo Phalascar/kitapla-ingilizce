@@ -1,5 +1,5 @@
-// İki ayrı ilerleme haritası: Kelime Yolu (Kelime Kulesi setleri) ve Gramer Yolu
-// (gramer dersleri). Duraklar yılan gibi sağa sola kıvrılır; araya ödül sandıkları girer.
+// Ayrı ilerleme haritaları: Kelime Yolu (Kelime Kulesi setleri), Gramer Yolu
+// (gramer dersleri) ve Kalıplar Yolu (phrasal verb'ler, deyimler). Duraklar yılan gibi sağa sola kıvrılır; araya ödül sandıkları girer.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Body, Button, Card, LevelBadge, ProgressBar, Row } from '@/components/ui';
 import { LevelColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { sfx } from '@/lib/sfx';
 import { currentNode, lessonStars, NODE_ICON, nodeState, openNode, PATH, type PathNode } from '@/lib/path';
 import { useStore, XP } from '@/lib/store';
 import {
@@ -17,13 +18,16 @@ import {
   SET_SIZE,
   setStats,
   SETS_PER_UNIT,
+  PHRASE_TIERS,
   tierForLevel,
   TIERS,
   tierStats,
   type TierId,
+  type TierInfo,
 } from '@/lib/vocab';
+import type { Lane } from '@/lib/next';
 
-export type Lane = 'vocab' | 'grammar';
+export type { Lane };
 
 // duraklar yılan gibi sağa sola kıvrılarak dizilir
 const OFFSETS = [0, 46, 72, 46, 0, -46, -72, -46];
@@ -39,12 +43,14 @@ export function shade(hex: string, amount = 0.25): string {
 }
 
 function notify(title: string, msg: string) {
+  sfx('chest');
   if (Platform.OS === 'web') window.alert(`${title}\n\n${msg}`);
   else Alert.alert(title, msg);
 }
 
 export function LaneSwitch({ lane, onChange }: { lane: Lane; onChange: (l: Lane) => void }) {
   const theme = useTheme();
+  const { state } = useStore();
   const item = (l: Lane, label: string) => {
     const on = lane === l;
     return (
@@ -62,8 +68,10 @@ export function LaneSwitch({ lane, onChange }: { lane: Lane; onChange: (l: Lane)
   };
   return (
     <View style={[styles.lanes, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      {item('vocab', '🔤 Kelime Yolu')}
-      {item('grammar', '✍️ Gramer Yolu')}
+      {item('vocab', '🔤 Kelime')}
+      {item('grammar', '✍️ Gramer')}
+      {/* deyimler çocuklar için erken: çocuk modunda gizli */}
+      {state.settings.kid ? null : item('phrases', '🧩 Kalıplar')}
     </View>
   );
 }
@@ -147,11 +155,23 @@ function UnitBanner({ color, title, sub, value }: { color: string; title: string
 
 // ---------- Kelime Yolu ----------
 
-export function VocabLane({ initialTier }: { initialTier?: TierId }) {
+export function VocabLane({
+  initialTier,
+  tiers = TIERS,
+  compact,
+}: {
+  initialTier?: TierId;
+  /** gösterilecek katlar (kelime katları ya da kalıplar) */
+  tiers?: TierInfo[];
+  /** ana ekranda: üstteki büyük "Devam" kartı zaten var, düğmeler gizlenir */
+  compact?: boolean;
+}) {
   const theme = useTheme();
   const { state, openChest } = useStore();
-  const [tier, setTier] = useState<TierId>(initialTier ?? tierForLevel(state.level));
-  const info = TIERS.find((t) => t.id === tier) ?? TIERS[0];
+  const fallback = tiers.some((t) => t.id === tierForLevel(state.level)) ? tierForLevel(state.level) : tiers[0].id;
+  const [tier, setTier] = useState<TierId>(initialTier && tiers.some((t) => t.id === initialTier) ? initialTier : fallback);
+  const info = tiers.find((t) => t.id === tier) ?? tiers[0];
+  const unitWord = tiers === TIERS ? 'kelime' : 'kalıp';
   const stats = tierStats(tier, state.vocab);
   const cur = currentSet(tier, state.vocab);
   const sets = setCount(tier);
@@ -165,7 +185,7 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
   return (
     <View style={{ gap: 16 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 2 }}>
-        {TIERS.map((t) => {
+        {tiers.map((t) => {
           const on = t.id === tier;
           const st = tierStats(t.id, state.vocab);
           return (
@@ -179,10 +199,10 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
               <Text style={{ fontSize: 20 }}>{t.emoji}</Text>
               <View>
                 <Text style={{ color: on ? '#FFFFFF' : theme.text, fontWeight: '900' }}>
-                  {t.id} · {t.name}
+                  {tiers === TIERS ? `${t.id} · ${t.name}` : t.name}
                 </Text>
                 <Text style={{ color: on ? '#FFFFFFCC' : theme.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                  {st.seen}/{st.total} kelime
+                  {st.seen}/{st.total} {unitWord}
                 </Text>
               </View>
             </Pressable>
@@ -192,15 +212,16 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
 
       <Card style={{ borderColor: info.color, gap: 10 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={[styles.towerTitle, { color: theme.text }]}>
+          <Text style={[styles.towerTitle, { color: theme.text, flex: 1 }]}>
             {info.emoji} {info.name} <Text style={{ color: theme.textSecondary, fontSize: 15 }}>({info.en})</Text>
           </Text>
-          <LevelBadge level={tier} />
+          {tiers === TIERS ? <LevelBadge level={tier} /> : null}
         </Row>
-        <ProgressBar value={stats.seen / stats.total} color={info.color} />
+        <ProgressBar value={stats.total ? stats.seen / stats.total : 0} color={info.color} />
         <Body muted>
-          {stats.seen} / {stats.total} kelime öğrenildi · {stats.mastered} tanesi tam oturdu
+          {stats.seen} / {stats.total} {unitWord} öğrenildi · {stats.mastered} tanesi tam oturdu
         </Body>
+        {compact ? null : (
         <Row style={{ gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Button label={cur < 0 ? 'Kat bitti! 🎉' : stats.seen ? 'Devam et' : 'Başla'} disabled={cur < 0} onPress={() => learn(cur)} />
@@ -209,8 +230,9 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
             <Button label={due ? `Tekrar (${due})` : 'Tekrar'} variant="secondary" disabled={!due} onPress={() => review()} />
           </View>
         </Row>
+        )}
         <Pressable onPress={() => router.push({ pathname: '/vocab/list', params: { tier } })} hitSlop={6}>
-          <Text style={{ color: theme.tint, fontWeight: '800' }}>📋 Bütün {stats.total} kelimeyi listele ›</Text>
+          <Text style={{ color: theme.tint, fontWeight: '800' }}>📋 Bütün {stats.total} {unitWord === 'kelime' ? 'kelimeyi' : 'kalıbı'} listele ›</Text>
         </Pressable>
       </Card>
 
@@ -227,7 +249,7 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
             <UnitBanner
               color={info.color}
               title={`Bölüm ${u + 1}`}
-              sub={`Kelime ${first * SET_SIZE + 1}–${first * SET_SIZE + total} · ${seen}/${total}`}
+              sub={`${tiers === TIERS ? 'Kelime' : 'Kalıp'} ${first * SET_SIZE + 1}–${first * SET_SIZE + total} · ${seen}/${total}`}
               value={seen / total}
             />
             <View style={{ alignItems: 'center', gap: 18, paddingVertical: 6 }}>
@@ -269,10 +291,11 @@ export function VocabLane({ initialTier }: { initialTier?: TierId }) {
 
 // ---------- Gramer Yolu ----------
 
-export function GrammarLane() {
+export function GrammarLane({ compact }: { compact?: boolean }) {
   const theme = useTheme();
   const { state, openChest } = useStore();
   const current = currentNode(state);
+  const anyDone = Object.values(state.grammar).some((g) => g.done);
 
   const press = (node: PathNode, st: string) => {
     if (node.kind !== 'chest') return openNode(node);
@@ -283,7 +306,10 @@ export function GrammarLane() {
 
   return (
     <View style={{ gap: 16 }}>
-      {current ? (
+      {compact && anyDone ? (
+        <Button label="🔁 Gramer tekrarı: öğrendiklerinden karışık sorular" variant="secondary" onPress={() => router.push('/grammar/review')} />
+      ) : null}
+      {current && !compact ? (
         <Card style={{ borderColor: theme.tint }}>
           <Body muted>Sıradaki durak</Body>
           <Row style={{ gap: 10 }}>
@@ -295,7 +321,7 @@ export function GrammarLane() {
             label={current.kind === 'chest' ? 'Sandığı aç 🎁' : 'Başla'}
             onPress={() => press(current, 'current')}
           />
-          {Object.values(state.grammar).some((g) => g.done) ? (
+          {anyDone ? (
             <Button label="🔁 Gramer tekrarı" variant="secondary" onPress={() => router.push('/grammar/review')} />
           ) : null}
         </Card>
@@ -337,12 +363,33 @@ export function GrammarLane() {
   );
 }
 
-export function LearningMap({ initialLane, initialTier }: { initialLane?: Lane; initialTier?: TierId }) {
-  const [lane, setLane] = useState<Lane>(initialLane ?? 'vocab');
+export function LearningMap({
+  initialLane,
+  initialTier,
+  lane: controlled,
+  onLane,
+  compact,
+}: {
+  initialLane?: Lane;
+  initialTier?: TierId;
+  /** dışarıdan yönetilen kulvar (ana ekrandaki Devam kartı için) */
+  lane?: Lane;
+  onLane?: (l: Lane) => void;
+  compact?: boolean;
+}) {
+  const [own, setOwn] = useState<Lane>(initialLane ?? 'vocab');
+  const lane = controlled ?? own;
+  const change = (l: Lane) => (onLane ? onLane(l) : setOwn(l));
   return (
     <View style={{ gap: 16 }}>
-      <LaneSwitch lane={lane} onChange={setLane} />
-      {lane === 'vocab' ? <VocabLane initialTier={initialTier} /> : <GrammarLane />}
+      <LaneSwitch lane={lane} onChange={change} />
+      {lane === 'vocab' ? (
+        <VocabLane initialTier={initialTier} compact={compact} />
+      ) : lane === 'phrases' ? (
+        <VocabLane key="phrases" tiers={PHRASE_TIERS} compact={compact} />
+      ) : (
+        <GrammarLane compact={compact} />
+      )}
     </View>
   );
 }
