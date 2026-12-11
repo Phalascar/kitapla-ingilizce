@@ -112,9 +112,9 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 3. `npm run voice` yalnızca sayar: kaç kayıt, kaç karakter, tahmini kredi. Kredi harcamaz.
 4. `npm run voice -- --go` eksik kayıtları üretir; `--only=videos` yalnızca gramer videolarını üretir. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı yerden sürer. `--max-chars=9000` bir çalıştırmada gönderilecek en fazla karakteri sınırlar.
 
-Şu an yalnızca gramer videolarının 360 kaydı hazır. Betik, eğitim için etiketlenmiş hazır kadın seslerinden ilkini seçer (şu an Bella); başka bir ses için `.env` dosyasına `ELEVENLABS_VOICE_ID=...` yazılabilir, ama var olan kayıtlar silinmeden yeniden üretilmez.
+Bütün kayıtlar hazır: gramer videoları 360, çizgi dersler 140, resimli kelimeler 184, A1 kelimeleri 353; toplam 1.037 kayıt, yaklaşık 8 MB. Betik, eğitim için etiketlenmiş hazır kadın seslerinden ilkini seçer (şu an Bella); başka bir ses için `.env` dosyasına `ELEVENLABS_VOICE_ID=...` yazılabilir, ama var olan kayıtlar silinmeden yeniden üretilmez.
 
-Gramer videoları yaklaşık 360 kayıt ve 11.300 karakter, geri kalanlar (çizgi dersler, resimli kelimeler, A1) yaklaşık 680 kayıt ve 5.500 karakterdir. Flash modeli karakter başına 0,5 kredi harcadığı için videolar ücretsiz planın aylık 10.000 kredisinin yaklaşık 5.650'si, geri kalanlar yaklaşık 2.750'sidir. Betik kalan krediyi okur ve aşmaz. ElevenLabs fiyat sayfasında ticari kullanım lisansı Starter planından başlıyor; uygulama satılacak ya da reklamla yayınlanacaksa ücretli plana geçmek gerekir.
+Gramer videoları yaklaşık 11.300 karakter, geri kalanlar (çizgi dersler, resimli kelimeler, A1) yaklaşık 5.500 karakterdir. Hepsi birlikte Aralık 2026'da ücretsiz planın aylık 10.000 kredisinin yaklaşık 6.700'ünü harcadı. Betik kalan krediyi okur ve aşmaz; yeni metinler eklenince yalnızca eksik olanları üretir. ElevenLabs fiyat sayfasında ticari kullanım lisansı Starter planından başlıyor; uygulama satılacak ya da reklamla yayınlanacaksa ücretli plana geçmek gerekir.
 
 ## Proje yapısı
 
@@ -148,7 +148,7 @@ Gramer videoları yaklaşık 360 kayıt ve 11.300 karakter, geri kalanlar (çizg
 - **Kelime seviyeleri ve Kelime Kulesi listeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
-- **Kayıtlı sesler:** Gramer videolarının Türkçe ve İngilizce anlatımı ElevenLabs ([elevenlabs.io](https://elevenlabs.io)) ile, ücretsiz planda ve hazır "Bella" sesiyle üretildi. Ücretsiz plan ElevenLabs'e atıf ister ve ticari kullanıma izin vermez; atıf uygulamanın Profil ekranında da yazar.
+- **Kayıtlı sesler:** Gramer videolarının Türkçe ve İngilizce anlatımı, çizgi derslerin cümleleri, resimli kelimeler ve A1 kelimeleri ElevenLabs ([elevenlabs.io](https://elevenlabs.io)) ile, ücretsiz planda ve hazır "Bella" sesiyle üretildi. Ücretsiz plan ElevenLabs'e atıf ister ve ticari kullanıma izin vermez; atıf uygulamanın Profil ekranında da yazar.
 - **Gramer, gramer videoları, TOEFL, phrasal verb'ler, deyimler, dedektif vakaları ve çizgi dersler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
 
 Uygulama kodunun lisansı henüz seçilmedi.
