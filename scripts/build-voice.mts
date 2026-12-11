@@ -1,0 +1,298 @@
+// Kayıtlı İngilizce sesler: ElevenLabs ile kelime ve cümleleri küçük MP3'lere çevirir,
+// assets/voice klasörüne koyar ve src/data/voice.ts haritasını yazar. Uygulama bir metni
+// okurken önce bu kayıtlara bakar, yoksa telefonun kendi sesini kullanır.
+//
+//   npm run voice              → yalnızca sayar: kaç metin, kaç karakter, tahmini kredi (kredi harcamaz)
+//   npm run voice -- --go      → eksik kayıtları üretir (ElevenLabs kredisi harcar)
+//   npm run voice -- --map     → yalnızca src/data/voice.ts haritasını yeniden yazar
+//
+// Seçenekler: --max-chars=9000  bu çalıştırmada gönderilecek en fazla karakter
+//             --only=cartoon,pictures,a1  yalnızca bu grupları üret
+//
+// Anahtar proje klasöründeki .env dosyasından okunur (ELEVENLABS_API_KEY). Anahtar hiçbir
+// yere yazdırılmaz. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı
+// yerden sürdürür. Ücretsiz plan: ayda 10.000 kredi; Flash modeli karakter başına 0,5 kredi.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { CARTOONS } from '../src/data/cartoons.ts';
+import { PICTURES } from '../src/data/pictures.ts';
+import { voiceKey } from '../src/lib/voice-key.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const VOICE_DIR = join(ROOT, 'assets', 'voice');
+const MANIFEST = join(VOICE_DIR, 'manifest.json');
+const MAP_FILE = join(ROOT, 'src', 'data', 'voice.ts');
+
+const API = 'https://api.elevenlabs.io';
+const MODEL = 'eleven_flash_v2_5';
+/** en küçük MP3 biçimi: 22 kHz, 32 kbps */
+const FORMAT = 'mp3_22050_32';
+/** Flash/Turbo modelleri API'de karakter başına 0,5 kredi */
+const CREDIT_PER_CHAR = 0.5;
+/** ücretsiz planda tercih edilen hazır sesler (sırayla) */
+const PREFERRED = ['Sarah', 'Lily', 'Alice', 'Matilda', 'Jessica', 'Laura', 'Charlotte', 'Rachel'];
+
+type Group = 'cartoon' | 'pictures' | 'a1';
+type Item = { key: string; text: string; file: string; group: Group };
+type Manifest = {
+  model: string;
+  format: string;
+  voice?: { id: string; name: string };
+  files: Record<string, string>;
+};
+
+// ---------- seçenekler ----------
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(`--${name}`);
+const option = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
+const GO = flag('go');
+const MAP_ONLY = flag('map');
+const MAX_CHARS = Number(option('max-chars') ?? 9000);
+const ONLY = option('only')?.split(',') as Group[] | undefined;
+
+// ---------- .env ----------
+function readEnv(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const file = join(ROOT, '.env');
+  if (!existsSync(file)) return out;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+  return out;
+}
+
+// ---------- metin listesi ----------
+function fileFor(key: string, used: Set<string>): string {
+  const simple = key.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  // kısa tek kelime/kalıp: okunur ad; cümle: özet (hash). Android kaynak adları yalnızca a-z, 0-9, _ olabilir.
+  let name = /^[a-z0-9' -]{1,24}$/.test(key) && simple ? `w_${simple}` : '';
+  if (!name || used.has(name)) name = `s_${createHash('sha1').update(key).digest('hex').slice(0, 12)}`;
+  used.add(name);
+  return `${name}.mp3`;
+}
+
+function collect(manifest: Manifest): Item[] {
+  const vocab = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'vocab.json'), 'utf8')) as Record<string, string[][]>;
+  const groups: [Group, string[]][] = [
+    // önce çizgi derslerin anlatımı ve kelimeleri, sonra resimli kelimeler, en son A1 listesi
+    ['cartoon', CARTOONS.flatMap((c) => [c.hello[0], ...c.scenes.flatMap((s) => [s.w, s.say[0]]), c.bye[0]])],
+    ['pictures', Object.keys(PICTURES)],
+    ['a1', vocab.A1.map((r) => r[0])],
+  ];
+  const used = new Set(Object.values(manifest.files).map((f) => f.replace(/\.mp3$/, '')));
+  const seen = new Set<string>();
+  const items: Item[] = [];
+  for (const [group, texts] of groups) {
+    for (const text of texts) {
+      const key = voiceKey(text);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const file = manifest.files[key] ?? fileFor(key, used);
+      items.push({ key, text: text.replace(/’/g, "'"), file, group });
+    }
+  }
+  return items;
+}
+
+// ---------- manifest ve harita ----------
+function loadManifest(): Manifest {
+  if (existsSync(MANIFEST)) return JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
+  return { model: MODEL, format: FORMAT, files: {} };
+}
+
+function saveManifest(m: Manifest) {
+  mkdirSync(VOICE_DIR, { recursive: true });
+  const files = Object.fromEntries(Object.entries(m.files).sort(([a], [b]) => a.localeCompare(b)));
+  writeFileSync(MANIFEST, `${JSON.stringify({ ...m, files }, null, 2)}\n`);
+}
+
+const exists = (file: string) => existsSync(join(VOICE_DIR, file)) && statSync(join(VOICE_DIR, file)).size > 500;
+
+function writeMap(m: Manifest): number {
+  const rows = Object.entries(m.files)
+    .filter(([, file]) => exists(file))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, file]) => `  ${JSON.stringify(key)}: require('@/assets/voice/${file}'),`);
+  const head = [
+    '// Bu dosya otomatik üretilir, elle değiştirme: npm run voice',
+    '// Kayıtlı İngilizce sesler (ElevenLabs ile üretildi). Anahtar: voiceKey(metin).',
+  ];
+  const body = rows.length
+    ? ['/* eslint-disable @typescript-eslint/no-require-imports */', 'export const VOICE: Record<string, number> = {', ...rows, '};']
+    : ['export const VOICE: Record<string, number> = {};'];
+  writeFileSync(MAP_FILE, `${[...head, ...body].join('\n')}\n`);
+  return rows.length;
+}
+
+// ---------- ElevenLabs ----------
+async function apiError(res: Response): Promise<string> {
+  const raw = await res.text();
+  try {
+    const j = JSON.parse(raw) as { detail?: { status?: string; message?: string } | string };
+    if (typeof j.detail === 'string') return j.detail;
+    return [j.detail?.status, j.detail?.message].filter(Boolean).join(': ') || raw.slice(0, 200);
+  } catch {
+    return raw.slice(0, 200);
+  }
+}
+
+async function remainingCredits(key: string): Promise<number | null> {
+  try {
+    const res = await fetch(`${API}/v1/user/subscription`, { headers: { 'xi-api-key': key } });
+    if (!res.ok) {
+      console.log(`  (Kalan kredi okunamadı: HTTP ${res.status} ${await apiError(res)})`);
+      return null;
+    }
+    const j = (await res.json()) as { character_count?: number; character_limit?: number; tier?: string };
+    if (typeof j.character_count !== 'number' || typeof j.character_limit !== 'number') return null;
+    console.log(`  Plan: ${j.tier ?? '?'} · bu ay kullanılan ${j.character_count}/${j.character_limit} kredi`);
+    return j.character_limit - j.character_count;
+  } catch {
+    return null;
+  }
+}
+
+async function pickVoice(key: string, manifest: Manifest, env: Record<string, string>): Promise<{ id: string; name: string }> {
+  if (manifest.voice) return manifest.voice;
+  const wanted = env.ELEVENLABS_VOICE_ID || process.env.ELEVENLABS_VOICE_ID;
+  if (wanted) return { id: wanted, name: 'ELEVENLABS_VOICE_ID' };
+  const res = await fetch(`${API}/v2/voices?voice_type=default&page_size=100`, { headers: { 'xi-api-key': key } });
+  if (!res.ok) throw new Error(`Ses listesi alınamadı: HTTP ${res.status} ${await apiError(res)}`);
+  const { voices } = (await res.json()) as { voices: { voice_id: string; name: string }[] };
+  if (!voices?.length) throw new Error('Hazır ses bulunamadı. .env dosyasına ELEVENLABS_VOICE_ID yazabilirsin.');
+  const byName = (n: string) => voices.find((v) => v.name.toLowerCase().startsWith(n.toLowerCase()));
+  const v = PREFERRED.map(byName).find(Boolean) ?? voices[0];
+  return { id: v.voice_id, name: v.name };
+}
+
+async function tts(key: string, voiceId: string, text: string): Promise<Buffer> {
+  const res = await fetch(`${API}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${FORMAT}`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+    body: JSON.stringify({
+      text,
+      model_id: MODEL,
+      language_code: 'en',
+      // çocuklar için biraz yavaş ve sakin
+      voice_settings: { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.9 },
+    }),
+  });
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status} ${await apiError(res)}`) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return Buffer.from(await res.arrayBuffer());
+}
+
+// ---------- ana akış ----------
+async function main() {
+  const manifest = loadManifest();
+  if (MAP_ONLY) {
+    console.log(`src/data/voice.ts yazıldı: ${writeMap(manifest)} kayıt.`);
+    return;
+  }
+
+  const items = collect(manifest).filter((i) => !ONLY || ONLY.includes(i.group));
+  const missing = items.filter((i) => !exists(i.file));
+  const chars = (list: Item[]) => list.reduce((n, i) => n + i.text.length, 0);
+
+  console.log('Kayıtlı ses durumu');
+  for (const g of ['cartoon', 'pictures', 'a1'] as Group[]) {
+    const all = items.filter((i) => i.group === g);
+    if (!all.length) continue;
+    const miss = missing.filter((i) => i.group === g);
+    console.log(`  ${g.padEnd(9)} ${all.length - miss.length}/${all.length} hazır · eksik ${miss.length} metin, ${chars(miss)} karakter`);
+  }
+
+  // bu çalıştırmanın üst sınırı: sırayla, sınırı aşmadan
+  let batch: Item[] = [];
+  let total = 0;
+  for (const i of missing) {
+    if (total + i.text.length > MAX_CHARS) break;
+    batch.push(i);
+    total += i.text.length;
+  }
+  const credits = (n: number) => Math.ceil(n * CREDIT_PER_CHAR);
+  console.log(
+    `\nBu çalıştırmada: ${batch.length} kayıt, ${total} karakter ≈ ${credits(total)} kredi (sınır --max-chars=${MAX_CHARS}).` +
+      (batch.length < missing.length ? ` Kalan ${missing.length - batch.length} kayıt sonraki çalıştırmaya kalır.` : ''),
+  );
+
+  if (!GO) {
+    console.log('\nBu yalnızca bir sayımdı, kredi harcanmadı. Üretmek için: npm run voice -- --go');
+    writeMap(manifest);
+    return;
+  }
+  if (!batch.length) {
+    console.log(`Eksik kayıt yok. src/data/voice.ts: ${writeMap(manifest)} kayıt.`);
+    return;
+  }
+
+  const env = readEnv();
+  const key = env.ELEVENLABS_API_KEY || process.env.ELEVENLABS_API_KEY;
+  if (!key) {
+    console.error('\nELEVENLABS_API_KEY bulunamadı. Proje klasöründeki .env dosyasına şu satırı ekle:');
+    console.error('  ELEVENLABS_API_KEY=anahtarın');
+    console.error('(.env git’e eklenmez. Anahtarı sohbete ya da koda yazma.)');
+    process.exit(1);
+  }
+
+  const left = await remainingCredits(key);
+  if (left !== null && credits(total) > left - 100) {
+    // kalan krediyi aşmasın
+    let fit = 0;
+    batch = batch.filter((i) => (fit += i.text.length) * CREDIT_PER_CHAR <= left - 100);
+    total = chars(batch);
+    console.log(`  Kalan krediye sığsın diye ${batch.length} kayda indirildi (${credits(total)} kredi).`);
+    if (!batch.length) return;
+  }
+
+  const voice = await pickVoice(key, manifest, env);
+  manifest.voice = voice;
+  manifest.model = MODEL;
+  manifest.format = FORMAT;
+  console.log(`  Ses: ${voice.name} (${voice.id}) · model ${MODEL} · ${FORMAT}\n`);
+  mkdirSync(VOICE_DIR, { recursive: true });
+
+  let done = 0;
+  let sent = 0;
+  let errors = 0;
+  for (const item of batch) {
+    try {
+      const audio = await tts(key, voice.id, item.text);
+      if (audio.length < 500) throw new Error(`çok küçük dosya (${audio.length} bayt)`);
+      writeFileSync(join(VOICE_DIR, item.file), audio);
+      manifest.files[item.key] = item.file;
+      done++;
+      sent += item.text.length;
+      errors = 0;
+      if (done % 20 === 0) {
+        saveManifest(manifest);
+        console.log(`  ${done}/${batch.length} · ${sent} karakter`);
+      }
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      console.error(`  ✗ "${item.text.slice(0, 40)}": ${err.message}`);
+      errors++;
+      // anahtar, kota ya da hız sınırı sorunu: dur, harcamaya devam etme
+      if (err.status === 401 || err.status === 402 || err.status === 403 || err.status === 429 || errors >= 3) {
+        console.error('  Durduruldu. Üretilen dosyalar kaydedildi; tekrar çalıştırınca kaldığı yerden sürer.');
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  saveManifest(manifest);
+  const mapped = writeMap(manifest);
+  console.log(`\nBitti: ${done} yeni kayıt, ${sent} karakter ≈ ${credits(sent)} kredi. src/data/voice.ts: ${mapped} kayıt.`);
+}
+
+main().catch((e: Error) => {
+  console.error(e.message);
+  process.exit(1);
+});

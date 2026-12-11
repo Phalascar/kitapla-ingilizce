@@ -1,4 +1,6 @@
 export type GameId =
+  | 'where'
+  | 'detective'
   | 'crossword'
   | 'wordsearch'
   | 'guess'
@@ -17,6 +19,8 @@ export type GameInfo = { id: GameId; emoji: string; name: string; desc: string; 
 export type DailyInfo = { id: DailyId; emoji: string; name: string; desc: string; color: string };
 
 export const GAMES: GameInfo[] = [
+  { id: 'where', emoji: '🔑', name: 'Anahtar Nerede?', desc: 'İpucunu dinle, saklanan eşyayı odada bul: in, on, under, next to.', color: '#E8459B' },
+  { id: 'detective', emoji: '🕵️', name: 'Dedektif Kıpır', desc: 'Kısa İngilizce gizemleri oku, ipuçlarını topla, suçluyu bul.', color: '#334155' },
   { id: 'crossword', emoji: '🧩', name: 'Çapraz Bulmaca', desc: 'Türkçe ipuçlarından İngilizce kelimeleri bul, kareleri doldur.', color: '#2E6BE6' },
   { id: 'wordsearch', emoji: '🔎', name: 'Kelime Avı', desc: 'Harf tablosuna gizlenmiş kelimeleri yakala.', color: '#0E9AA7' },
   { id: 'guess', emoji: '🟩', name: 'Beş Harf', desc: 'Gizli 5 harfli kelimeyi 6 denemede bul.', color: '#1E9E5A' },

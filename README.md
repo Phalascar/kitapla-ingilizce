@@ -9,7 +9,8 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - **Ben** sekmesinde istatistikler, kelime defteri, sözlük, kelime listeleri, TOEFL ve ayarlar.
 - **İlk açılış:** Üç kısa soru: kim öğreniyor (çocuk / genç-yetişkin), günde ne kadar, ses geliyor mu? Sonra doğrudan ilk derse ya da seviye testine gidilir.
 - **🧒 Çocuk modu:** Pastel renkler, resimli sorular (kelimeyi duy → resmi seç, resmi gör → kelimeyi seç), kısa dersler; TOEFL, Kalıplar yolu ve gramer önerileri gizlenir. Ayarlardan açılıp kapanır.
-- **🔊 Ses:** Kelimeleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
+- **🔊 Ses:** Çizgi derslerin anlatımı, resimli kelimeler ve A1 kelimeleri için uygulamayla gelen kayıtlı sesler kullanılabilir (ElevenLabs ile üretilir, bkz. "Kayıtlı sesler"). Kaydı olmayan metinleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
+- **🎬 Çizgi dersler:** Çocuklar için 10 kısa animasyonlu ders (meyve ve sebzeler, hayvanlar, renkler, sayılar, vücut, giysiler, taşıtlar, hava, aile, okul çantası). Kıpır her sahnede bir kelimeyi zıplayan resimlerle ve kısa bir cümleyle anlatır; sonunda 4 soruluk "dinle, resmi bul" oyunu ve yıldızlar var. Çocuk modunda Öğren ekranında, herkes için Oyna sekmesinde.
 - **💬 Günün sözü:** Bilim insanları, filozoflar, yazarlar ve atasözlerinden her gün bir söz; dinlenebilir, dokununca Türkçesi ve kısa bir bilgi açılır. Yalnızca kaynağı belli sözler alındı; şarkı sözü yok.
 - **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
   - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
@@ -55,7 +56,8 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
   - Yazma: Build a Sentence, e-posta ve akademik tartışma (süre ve kelime sayacı).
   - Konuşma: Listen and Repeat ve sanal mülakat.
   - Akademik kelime grupları ve sınav bilgileri.
-- **🎮 Oyunlar:** On oyun ve her gün yenilenen üç günlük oyun. Bulmacalar kullanıcının seviyesindeki Kelime Kulesi listesinden sorulur (seviye oyunlar ekranından değiştirilebilir); öğrenilen ve deftere eklenen kelimeler önce gelir.
+- **🎮 Oyunlar:** On iki oyun ve her gün yenilenen üç günlük oyun. Bulmacalar kullanıcının seviyesindeki Kelime Kulesi listesinden sorulur (seviye oyunlar ekranından değiştirilebilir); öğrenilen ve deftere eklenen kelimeler önce gelir.
+  - **Yeni:** **Anahtar Nerede?** (ipucunu dinle, saklanan eşyayı odada bul: in, on, under, next to) ve **Dedektif Kıpır** (A2–B1 düzeyinde 10 kısa İngilizce gizem: olayı oku, ipuçlarını topla, suçluyu bul; her cümleye dokununca Türkçesi açılır).
   - **Oyunlar:** Çapraz Bulmaca, Kelime Avı, Beş Harf, Hafıza Kartları, Harf Karıştır, Zamana Karşı, Eş mi Zıt mı?, Adam Asmaca, Cümle Kur (kitap cümleleriyle), Dinle Yaz.
   - **Günlük oyunlar (herkes için aynı):** Günün Beş Harfi, Günün Cümleleri, Günün Eş-Zıt Turu.
 - **Ek görevler ve bildirim:**
@@ -100,15 +102,26 @@ Kelime açıklamaları sunucu tarafında Claude API ile yapılır ([src/server/e
 
 Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi "henüz ayarlanmadı" mesajı verir.
 
+### Kayıtlı sesler (ElevenLabs, isteğe bağlı)
+
+[scripts/build-voice.mts](scripts/build-voice.mts) çizgi derslerin anlatımını, resimli kelimeleri ve A1 kelimelerini ElevenLabs ile küçük MP3 dosyalarına çevirir (`assets/voice/`) ve [src/data/voice.ts](src/data/voice.ts) haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar; kayıt yoksa telefonun kendi sesini kullanır.
+
+1. [elevenlabs.io](https://elevenlabs.io) hesabında bir API anahtarı oluştur.
+2. `.env` dosyasına `ELEVENLABS_API_KEY=...` satırını ekle. Anahtarı koda ya da git'e koyma (`.env` git'e eklenmez).
+3. `npm run voice` yalnızca sayar: kaç kayıt, kaç karakter, tahmini kredi. Kredi harcamaz.
+4. `npm run voice -- --go` eksik kayıtları üretir. Var olan dosyalar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı yerden sürer. `--max-chars=9000` bir çalıştırmada gönderilecek en fazla karakteri sınırlar.
+
+Şu anki liste yaklaşık 680 kayıt ve 5.500 karakterdir. Flash modeli karakter başına 0,5 kredi harcadığı için bu, ücretsiz planın aylık 10.000 kredisinin yaklaşık 2.750'sidir. ElevenLabs fiyat sayfasında ticari kullanım lisansı Starter planından başlıyor; uygulama satılacak ya da reklamla yayınlanacaksa ücretli plana geçmek gerekir.
+
 ## Proje yapısı
 
 | Yol | İçerik |
 |---|---|
-| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `profile` |
+| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `cartoon/[id]` (çizgi dersler), `profile` |
 | `src/lib/` | Veri erişimi, sözlük, kelime kökü bulma, aralıklı tekrar, kayıt (store), görevler, harita, gramer, bildirimler |
 | `src/lib/games/` | Oyunların kelime ve cümle havuzu, bulmaca ve kelime avı üreticileri |
 | `src/components/` | Ortak bileşenler; `games/` oyun ekranları, `quiz-runner` soru çözücü, `toefl-tasks` TOEFL alıştırmaları |
-| `src/data/` | Üretilmiş veri: kitap listeleri, hikâyeler, gramer dersleri (`grammar/`), TOEFL içeriği, CEFR seviyeleri, oyun kelimeleri |
+| `src/data/` | Üretilmiş veri: kitap listeleri, hikâyeler, gramer dersleri (`grammar/`), TOEFL içeriği, CEFR seviyeleri, oyun kelimeleri; elle yazılmış içerik: `cartoons.ts` (çizgi dersler), `cases.ts` (dedektif vakaları); `voice.ts` kayıtlı ses haritası |
 | `assets/kitap/` | Klasiklerin sayfaları (açılınca yüklenir) |
 | `assets/klasik/` | Klasiklerin küçültülmüş resimleri ve kapakları |
 | `assets/kapak/` | Resimsiz 29 baskı için Adobe Firefly ile üretilen kapaklar (derlemede kullanılır) |
@@ -120,6 +133,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 | `scripts/build-apk.mjs` | Telefona kurulabilen APK'yı bu bilgisayarda derler (`npm run apk`) |
 | `scripts/build-grammar-examples.mts`, `build-syn-ant.mts` | Gramer örnek cümleleri, eş/zıt anlam oyunu verisi |
 | `scripts/build-phrases.mts` | Kalıplar Yolu verisi: phrasal verb'ler ve deyimler (`npm run phrases`) |
+| `scripts/build-voice.mts` | Kayıtlı İngilizce sesleri ElevenLabs ile üretir (`npm run voice`) |
 | `scripts/build-sounds.mts` | Ses efektlerini (doğru, yanlış, seri, ders sonu, sandık) kodla üretir (`npm run sounds`) |
 | `scripts/build-vocab.mts` | Kelime Kulesi listeleri (A1 500, A2 1000, B1 1800, B2 2000 kelime): CEFR-J'den seviye seviye, Türkçe anlam ve kitaplardan örnek cümle |
 
@@ -131,7 +145,8 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 - **Kelime seviyeleri ve Kelime Kulesi listeleri:**
   - The CEFR-J Wordlist Version 1.5, Yukio Tono, Tokyo University of Foreign Studies;
   - Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
-- **Gramer, TOEFL, phrasal verb'ler ve deyimler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
+- **Kayıtlı sesler:** Henüz eklenmedi; eklendiğinde ElevenLabs ile üretilecek ([elevenlabs.io](https://elevenlabs.io)).
+- **Gramer, TOEFL, phrasal verb'ler, deyimler, dedektif vakaları ve çizgi dersler:** Bütün anlatımlar, anlamlar, örnekler ve sorular bu uygulama için yazıldı; hiçbir kitaptan metin ya da soru kopyalanmadı. TOEFL, ETS'nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
 
 Uygulama kodunun lisansı henüz seçilmedi.
 
@@ -141,6 +156,5 @@ Uygulama kodunun lisansı henüz seçilmedi.
 - Dinleme için LibriVox sesli kitapları
 - Konuşma alıştırmalarında kendi sesini kaydedip dinleme ve telaffuz puanı
 - Sunucuyu yayına alma (EAS Hosting), hesap ve cihazlar arası senkronizasyon
-- Dedektif ve saklı nesne oyunları (ör. "anahtar nerede?")
-- Önceden kaydedilmiş doğal seslendirmeler ve çocuklar için animasyonlu dersler
+- Daha çok çizgi ders ve dedektif vakası; örnek cümlelerin de kayıtlı sesle okunması
 - Sunucu gerektirenler: yapay zekâ ile konuşma pratiği, essay puanlama, telifsiz film sahneleriyle kısa dikey videolar

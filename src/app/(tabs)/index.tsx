@@ -5,9 +5,10 @@ import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
+import { CartoonStrip } from '@/components/cartoon-strip';
 import { LearningMap } from '@/components/learning-map';
 import { QuoteCard } from '@/components/quote-card';
-import { Button, Card, LevelBadge, Mascot, Pill, Row, Screen } from '@/components/ui';
+import { Button, Card, LevelBadge, Mascot, Pill, Row, Screen, SectionTitle } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { nextAction, type Lane } from '@/lib/next';
 import { QUESTS } from '@/lib/quests';
@@ -151,6 +152,13 @@ export default function LearnScreen() {
           <Button label={`${action.cta}  ▶`} variant="gold" onPress={press} />
         </Card>
       </Animated.View>
+
+      {kid ? (
+        <View style={{ gap: 6 }}>
+          <SectionTitle>🎬 Çizgi dersler</SectionTitle>
+          <CartoonStrip />
+        </View>
+      ) : null}
 
       <QuestStrip />
 

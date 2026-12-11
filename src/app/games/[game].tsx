@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { closeGame, GameScreen } from '@/components/game-ui';
 import { AnagramGame } from '@/components/games/anagram-game';
 import { CrosswordGame } from '@/components/games/crossword-game';
+import { DetectiveGame } from '@/components/games/detective-game';
 import { DictationGame } from '@/components/games/dictation-game';
 import { GuessGame } from '@/components/games/guess-game';
 import { HangmanGame } from '@/components/games/hangman-game';
@@ -10,11 +11,14 @@ import { MemoryGame } from '@/components/games/memory-game';
 import { ScrambleGame } from '@/components/games/scramble-game';
 import { SpeedGame } from '@/components/games/speed-game';
 import { SynAntGame } from '@/components/games/synant-game';
+import { WhereGame } from '@/components/games/where-game';
 import { WordSearchGame } from '@/components/games/wordsearch-game';
 import { Body, Button } from '@/components/ui';
 import type { DailyId, GameId } from '@/lib/games/list';
 
 const SCREENS: Record<GameId | DailyId, () => React.JSX.Element> = {
+  where: WhereGame,
+  detective: DetectiveGame,
   crossword: CrosswordGame,
   wordsearch: WordSearchGame,
   guess: () => <GuessGame />,

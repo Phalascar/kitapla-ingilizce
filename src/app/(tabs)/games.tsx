@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { CartoonStrip } from '@/components/cartoon-strip';
 import { Body, Card, Chip, Row, Screen, SectionTitle, Title } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { CASES } from '@/data/cases';
 import { DAILY_GAMES, GAMES } from '@/lib/games/list';
 import { playDeck, playLevel, wordPool } from '@/lib/games/pool';
 import { LEVELS, type Level } from '@/lib/data';
@@ -22,10 +24,18 @@ export default function GamesScreen() {
   const tier = TIERS.find((t) => t.id === tierForLevel(level)) ?? TIERS[0];
   const choices: Level[] = LEVELS.slice(0, 5);
   const dailyDone = DAILY_GAMES.filter((g) => state.daily[g.id] === state.today.date).length;
+  // dedektif vakaları tek tek kaydedilir: kartta çözülen vaka sayısı görünsün
+  const solvedCases = CASES.filter((c) => state.games[`case-${c.id}`]).length;
 
   return (
     <Screen>
       <Title sub="Okuduğun kelimeleri oynayarak pekiştir.">Oyunlar 🎮</Title>
+
+      <View style={{ gap: 6 }}>
+        <SectionTitle>🎬 Çizgi dersler</SectionTitle>
+        <Body muted>Kıpır resimlerle anlatıyor, sonunda küçük bir oyun var.</Body>
+        <CartoonStrip />
+      </View>
 
       <Card style={{ backgroundColor: theme.tintSoft, borderColor: theme.tint }}>
         <Text style={{ color: theme.text, fontWeight: '900', fontSize: 16 }}>🎚️ Bulmaca seviyesi</Text>
@@ -86,6 +96,15 @@ export default function GamesScreen() {
       <View style={styles.grid}>
         {GAMES.map((g) => {
           const stats = state.games[g.id];
+          const label =
+            g.id === 'detective'
+              ? solvedCases
+                ? `🕵️ ${solvedCases}/${CASES.length} vaka çözüldü`
+                : 'Henüz vaka çözülmedi'
+              : stats
+                ? `🏆 En iyi: ${stats.best}`
+                : 'Henüz oynanmadı';
+          const played = g.id === 'detective' ? solvedCases > 0 : !!stats;
           return (
             <Pressable
               key={g.id}
@@ -103,8 +122,8 @@ export default function GamesScreen() {
               </View>
               <Text style={[styles.name, { color: theme.text }]}>{g.name}</Text>
               <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 18 }}>{g.desc}</Text>
-              <Text style={{ color: stats ? theme.tint : theme.textSecondary, fontSize: 13, fontWeight: '700', marginTop: 'auto' }}>
-                {stats ? `🏆 En iyi: ${stats.best}` : 'Henüz oynanmadı'}
+              <Text style={{ color: played ? theme.tint : theme.textSecondary, fontSize: 13, fontWeight: '700', marginTop: 'auto' }}>
+                {label}
               </Text>
             </Pressable>
           );

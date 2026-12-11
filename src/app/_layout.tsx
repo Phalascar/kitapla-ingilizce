@@ -38,6 +38,7 @@ function AppStack() {
       <Stack.Screen name="review" />
       <Stack.Screen name="test" />
       <Stack.Screen name="games/[game]" />
+      <Stack.Screen name="cartoon/[id]" />
       <Stack.Screen name="word/[w]" />
       <Stack.Screen name="grammar/index" />
       <Stack.Screen name="grammar/[id]" />

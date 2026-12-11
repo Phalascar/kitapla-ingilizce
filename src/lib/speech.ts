@@ -1,14 +1,51 @@
-// Kelime ve cümleleri telefonun (ya da tarayıcının) kendi İngilizce sesiyle okur.
-// Bazı telefonlarda okuma motoru ya da İngilizce ses paketi yüklü değildir; o zaman
-// hiç ses çıkmaz. Bunu fark edip kullanıcıya nasıl düzelteceğini gösteririz.
+// Kelime ve cümleleri okur. Uygulamayla gelen kayıtlı ses varsa (assets/voice,
+// npm run voice ile üretilir) onu çalar; yoksa telefonun (ya da tarayıcının) kendi
+// İngilizce sesini kullanır. Bazı telefonlarda okuma motoru ya da İngilizce ses paketi
+// yüklü değildir; o zaman hiç ses çıkmaz. Bunu fark edip nasıl düzelteceğini gösteririz.
+import type { AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Alert, Linking, Platform } from 'react-native';
+
+import { VOICE } from '@/data/voice';
+import { voiceKey } from '@/lib/voice-key';
 
 let voiceId: string | undefined;
 let checking: Promise<VoiceStatus> | null = null;
 let generation = 0;
 let silentFails = 0;
 let warned = false;
+let recording: AudioPlayer | null = null;
+
+/** Bu metnin uygulamayla gelen kaydı var mı */
+export function hasRecording(text: string): boolean {
+  return VOICE[voiceKey(text)] !== undefined;
+}
+
+/** Kayıt varsa çalar ve true döner */
+function playRecording(text: string): boolean {
+  const source = VOICE[voiceKey(text)];
+  // web'de sayfa sunucuda hazırlanırken (SSR) ses çalınmaz
+  if (source === undefined || typeof window === 'undefined') return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- SSR'da yüklenmesin diye geç yükleme
+    const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
+    recording?.remove();
+    recording = createAudioPlayer(source);
+    recording.play();
+    return true;
+  } catch {
+    recording = null;
+    return false;
+  }
+}
+
+function stopRecording() {
+  try {
+    recording?.pause();
+  } catch {
+    // çalar zaten kapanmış olabilir
+  }
+}
 
 export type VoiceStatus = {
   /** telefondaki bütün sesler */
@@ -86,13 +123,15 @@ function noteFailure() {
   }
 }
 
-/** Telefonun/tarayıcının kendi İngilizce sesiyle okur. */
+/** Kayıtlı sesle, yoksa telefonun/tarayıcının kendi İngilizce sesiyle okur. */
 export function speak(text: string, rate = 0.9) {
   if (!text) return;
-  if (!checking) void checkVoices();
   const gen = ++generation;
-  let started = false;
   Speech.stop();
+  stopRecording();
+  if (playRecording(text)) return;
+  if (!checking) void checkVoices();
+  let started = false;
   Speech.speak(text, {
     language: 'en-US',
     rate,
@@ -118,4 +157,5 @@ export function speak(text: string, rate = 0.9) {
 export function stopSpeaking() {
   generation++;
   Speech.stop();
+  stopRecording();
 }

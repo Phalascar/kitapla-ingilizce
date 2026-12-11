@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { BackLink, Body, Button, Card, Chip, LevelBadge, Row, Screen, SectionTitle, Title, confirmAsync } from '@/components/ui';
+import { VOICE } from '@/data/voice';
 import { LESSONS } from '@/lib/grammar';
 import { ALL_NODES, isNodeDone } from '@/lib/path';
 import { WEEKDAYS } from '@/lib/quests';
@@ -214,9 +215,15 @@ export default function ProfileScreen() {
           Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).
         </Body>
         <Body muted style={styles.small}>
-          Gramer dersleri, TOEFL alıştırmaları ve sorular bu uygulama için yazılmıştır. TOEFL, ETS’nin tescilli markasıdır;
-          bu uygulama ETS ile bağlantılı değildir.
+          Gramer dersleri, TOEFL alıştırmaları, sorular, dedektif vakaları ve çizgi ders anlatımları bu uygulama için
+          yazılmıştır. TOEFL, ETS’nin tescilli markasıdır; bu uygulama ETS ile bağlantılı değildir.
         </Body>
+        {Object.keys(VOICE).length > 0 ? (
+          <Body muted style={styles.small}>
+            Kayıtlı İngilizce sesler ElevenLabs (elevenlabs.io) ile üretilmiştir. Kaydı olmayan metinleri telefonun kendi
+            okuma motoru okur.
+          </Body>
+        ) : null}
       </Card>
 
       <Button label="İlerlemeyi sıfırla" variant="ghost" onPress={reset} />
