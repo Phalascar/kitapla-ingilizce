@@ -78,7 +78,7 @@ Bildirimler ve konuşma tanıma web'de çalışmaz; telefonda denenmeli. Konuşm
 
 ### Telefona APK olarak kurma
 
-Hazır APK, GitHub'daki [Releases](https://github.com/Phalascar/kitapla-ingilizce/releases) sayfasındadır. Telefonda `KitaplaIngilizce.apk` dosyasını indir ve aç. Telefon "bilinmeyen kaynaklardan yükleme" izni isterse, yalnızca indirdiğin tarayıcı ya da dosya uygulaması için izin ver. APK, ARM işlemcili telefonlarda çalışır (neredeyse bütün Android telefonlar).
+Hazır APK, GitHub'daki [Releases](https://github.com/Phalascar/kitapla-ingilizce/releases) sayfasındadır. Telefonda `KitaplaIngilizce.apk` dosyasını indir ve aç. Telefon "bilinmeyen kaynaklardan yükleme" izni isterse, yalnızca indirdiğin tarayıcı ya da dosya uygulaması için izin ver. APK, 64-bit ARM işlemcili telefonlarda çalışır (2017'den beri satılan neredeyse bütün Android telefonlar). Kurulum "sertifika bulunamadı" ya da "paket geçersiz" derse dosyayı yeniden indirip tarayıcı yerine telefonun Dosyalar uygulamasından açmayı dene.
 
 APK'yı bu bilgisayarda yeniden derlemek için Expo hesabı gerekmez:
 
@@ -88,7 +88,8 @@ npm run apk          # → dist/KitaplaIngilizce.apk
 
 - Gerekenler: JDK 17 ve Android SDK/NDK. Unity'nin Android modülü kuruluysa betik onları kendisi bulur; değilse `JAVA_HOME` ve `ANDROID_HOME` ortam değişkenlerini ver.
 - Proje yolu uzunsa (Windows'taki 260 karakter sınırı), betik projeyi `C:\kb` klasörüne kopyalayıp orada derler. Başka bir klasör için `KITAPLA_BUILD_DIR` değişkenini ver.
-- APK hata ayıklama anahtarıyla imzalanır. Bu, telefona elle kurmak için yeterlidir ama Play Store için değildir.
+- APK hata ayıklama anahtarıyla imzalanır. Bu, telefona elle kurmak için yeterlidir ama Play Store için değildir. Bazı telefonların (ör. Huawei) kurulum programıyla uyum için v1, v2 ve v3 imzalarının üçü de atılır.
+- Varsayılan olarak yalnızca 64-bit kod (`arm64-v8a`) paketlenir; iki mimariyle APK 128 MiB'yi geçiyordu ve 1.5.1 bir telefonda kurulamadı. 32-bit telefonlar için: `KITAPLA_ABIS=armeabi-v7a,arm64-v8a npm run apk`.
 - APK'da sunucu yoktur, bu yüzden "Bu cümlede ne demek?" yapay zekâ düğmesi APK'da görünmez. Sözlük ve diğer her şey çevrimdışı çalışır.
 
 ### Yapay zekâ kurulumu (isteğe bağlı)

@@ -105,8 +105,25 @@ g = g.replace(
   `// build-apk\next {\n  buildToolsVersion = "${buildTools}"\n  ndkVersion = "${ndkVersion}"\n  compileSdkVersion = ${compileSdk}\n  targetSdkVersion = ${Math.min(compileSdk, 36)}\n}\n// build-apk sonu\n\napply plugin: "expo-root-project"`,
 );
 writeFileSync(rootGradle, g);
+
+// İmza: minSdk 24 olduğu için Gradle varsayılan olarak yalnızca v2 imza atıyor. 1.5.1'de bir Huawei telefon
+// "kurulum paketinde sertifika bulunamadı" dedi; en geniş uyum için v1 (JAR), v2 ve v3 imzaları birlikte atılır.
+// Anahtar aynı kalır (şablonun debug.keystore'u), bu yüzden yeni APK eskisinin üzerine kurulur.
+const appGradle = join(android, 'app/build.gradle');
+let ag = readFileSync(appGradle, 'utf8').replace(/\n *\/\/ build-apk imza[\s\S]*?\/\/ build-apk imza sonu/, '');
+ag = ag.replace(
+  /(signingConfigs \{\s*debug \{[^}]*?keyPassword 'android')/,
+  `$1\n            // build-apk imza\n            enableV1Signing true\n            enableV2Signing true\n            enableV3Signing true\n            // build-apk imza sonu`,
+);
+if (!ag.includes('enableV1Signing true')) throw new Error('android/app/build.gradle içinde imza ayarı bulunamadı');
+writeFileSync(appGradle, ag);
+
+// İşlemci: varsayılan olarak yalnızca 64-bit (arm64-v8a). İki mimariyle APK 128 MiB'yi geçiyor ve 1.5.1
+// telefonda kurulamadı; 32-bit kod ~15 MB tutuyor. 2017'den beri satılan telefonların neredeyse hepsi 64-bit.
+// 32-bit telefon için: KITAPLA_ABIS=armeabi-v7a,arm64-v8a npm run apk
+const abis = process.env.KITAPLA_ABIS || 'arm64-v8a';
 const props = join(android, 'gradle.properties');
-writeFileSync(props, readFileSync(props, 'utf8').replace(/^reactNativeArchitectures=.*$/m, 'reactNativeArchitectures=armeabi-v7a,arm64-v8a'));
+writeFileSync(props, readFileSync(props, 'utf8').replace(/^reactNativeArchitectures=.*$/m, `reactNativeArchitectures=${abis}`));
 writeFileSync(join(android, 'local.properties'), `sdk.dir=${sdk.replaceAll('\\', '/').replace(':', '\\:')}\n`);
 
 // 3) derle. Windows'ta proje yolu uzunsa 260 karakter sınırı aşılıyor (C++ derlemesi tam yolu iç içe
