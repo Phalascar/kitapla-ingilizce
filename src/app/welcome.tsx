@@ -1,5 +1,5 @@
-// İlk açılış: kim öğreniyor (çocuk / yetişkin), günde ne kadar, ses çalışıyor mu?
-// Üç kısa soru; sonra doğrudan ilk derse (ya da seviye testine) gider.
+// İlk açılış: tanışma, günde kaç kelime, ses çalışıyor mu? Sonra doğrudan ilk derse gider.
+// Uygulama çocuklar için: "kim öğreniyor" sorusu ve seviye testi yok.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,8 +10,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { sfx } from '@/lib/sfx';
 import { checkVoices, showTtsHelp, speak } from '@/lib/speech';
 import { useStore } from '@/lib/store';
-
-type Who = 'kid' | 'adult';
 
 const GOALS = [
   { n: 3, title: 'Rahat', sub: 'Günde 3 yeni kelime · ~5 dk', emoji: '🐢' },
@@ -76,35 +74,21 @@ function Dots({ step }: { step: number }) {
 
 export default function WelcomeScreen() {
   const theme = useTheme();
-  const { state, finishOnboarding, setSettings, markDailyShown } = useStore();
+  const { state, finishOnboarding, markDailyShown } = useStore();
   const [step, setStep] = useState(0);
-  const [who, setWho] = useState<Who | null>(null);
-  const [goal, setGoal] = useState(5);
+  const [goal, setGoal] = useState(3);
   const [heard, setHeard] = useState<boolean | null>(null);
   const [voices, setVoices] = useState<string | null>(null);
-  const kid = who === 'kid';
-
-  const pickWho = (w: Who) => {
-    setWho(w);
-    // çocuk seçilince tema hemen tatlı renklere döner
-    setSettings({ kid: w === 'kid' });
-    setGoal(w === 'kid' ? 3 : 5);
-    setStep(1);
-  };
 
   const testSound = () => {
-    speak(kid ? 'Hello! Let’s play with English!' : 'Hello! Let’s learn English together.', 0.9);
+    speak('Hello! Let’s play with English!', 0.9);
     void checkVoices().then((v) =>
       setVoices(v.english ? `Telefonunda ${v.english} İngilizce ses bulundu.` : 'Telefonunda İngilizce ses bulunamadı.'),
     );
   };
 
-  const finish = (mode: 'start' | 'test') => {
-    finishOnboarding({ kid, newPerDay: goal, level: mode === 'start' ? (state.level ?? 'A1') : undefined });
-    if (mode === 'test') {
-      router.replace('/test');
-      return;
-    }
+  const finish = () => {
+    finishOnboarding({ kid: true, newPerDay: goal, level: state.level ?? 'A1' });
     markDailyShown();
     router.replace('/daily');
   };
@@ -115,18 +99,21 @@ export default function WelcomeScreen() {
 
       {step === 0 ? (
         <Animated.View key="who" entering={FadeInRight.duration(250)} style={styles.page}>
-          <Animated.View entering={ZoomIn.springify()}>
-            <Mascot size={70} text="Merhaba! Ben Kıpır, kitap kurdu. 🐛 Seninle İngilizce öğreneceğiz. Önce söyle: kim öğreniyor?" />
+          <Animated.View entering={ZoomIn.springify()} style={styles.hello}>
+            <Text style={{ fontSize: 110 }}>🐛</Text>
           </Animated.View>
-          <BigChoice emoji="🧒" title="Çocuk" sub="Resimli sorular, tatlı renkler, kısa dersler" onPress={() => pickWho('kid')} />
-          <BigChoice emoji="🧑" title="Genç ya da yetişkin" sub="Kelime, gramer, kitaplar ve TOEFL" onPress={() => pickWho('adult')} />
+          <Text style={[styles.helloTitle, { color: theme.text }]}>Merhaba! Ben Kıpır.</Text>
+          <Body muted style={{ textAlign: 'center', fontSize: 18, lineHeight: 26 }}>
+            Kitap kurduyum. Seninle resimlerle, oyunlarla ve hikâyelerle İngilizce öğreneceğiz!
+          </Body>
+          <Button label="Tanışalım  ▶" variant="primary" onPress={() => setStep(1)} />
         </Animated.View>
       ) : null}
 
       {step === 1 ? (
         <Animated.View key="goal" entering={FadeInRight.duration(250)} style={styles.page}>
-          <Mascot text={kid ? 'Her gün biraz oynayalım! Günde kaç kelime?' : 'Günde ne kadar zaman ayırabilirsin? Sonra Ayarlar’dan değiştirebilirsin.'} />
-          {(kid ? GOALS.slice(0, 3) : GOALS).map((g) => (
+          <Mascot text="Her gün biraz oynayalım! Günde kaç yeni kelime?" />
+          {GOALS.slice(0, 3).map((g) => (
             <BigChoice key={g.n} emoji={g.emoji} title={g.title} sub={g.sub} active={goal === g.n} onPress={() => setGoal(g.n)} />
           ))}
           <Button label="Devam  ▶" onPress={() => setStep(2)} />
@@ -172,17 +159,7 @@ export default function WelcomeScreen() {
             </Body>
           ) : null}
 
-          {kid ? (
-            <Button label="Hadi başlayalım! 🎈" variant="gold" onPress={() => finish('start')} />
-          ) : state.testDone ? (
-            <Button label="İlk dersime başla 🚀" variant="gold" onPress={() => finish('start')} />
-          ) : (
-            <View style={{ gap: 10 }}>
-              <Text style={[styles.q, { color: theme.text }]}>İngilizcen ne durumda?</Text>
-              <BigChoice emoji="🌱" title="Sıfırdan başlıyorum" sub="A1’den, en temel kelimelerle" onPress={() => finish('start')} />
-              <BigChoice emoji="🎯" title="Biraz biliyorum" sub="3 dakikalık testle seviyemi bulalım" onPress={() => finish('test')} />
-            </View>
-          )}
+          <Button label="Hadi başlayalım! 🎈" variant="gold" onPress={finish} />
           <Button label="← Geri" variant="ghost" onPress={() => setStep(1)} />
         </Animated.View>
       ) : null}
@@ -215,5 +192,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   speakerText: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
-  q: { fontSize: 20, fontWeight: '900', marginTop: 6 },
+  hello: { alignSelf: 'center', width: 170, height: 170, borderRadius: 85, backgroundColor: '#D9F6E6', alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  helloTitle: { fontSize: 30, fontWeight: '900', textAlign: 'center' },
 });

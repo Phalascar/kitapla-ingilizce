@@ -290,7 +290,7 @@ function Player({ c }: { c: Cartoon }) {
               {[0, 1, 2].map((i) => (i < cartoonStars(score * 25) ? '⭐' : '☆')).join('')}
             </Text>
             <Text style={[styles.word, { color: theme.text, fontSize: 26 }]}>
-              {score}/{QUESTIONS} doğru · +{XP} XP
+              {score}/{QUESTIONS} doğru · +{XP} ⭐
             </Text>
             {score * 25 > best && best > 0 ? <Body muted>🏆 Yeni rekor!</Body> : null}
           </Animated.View>

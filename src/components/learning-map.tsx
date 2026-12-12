@@ -289,7 +289,7 @@ export function VocabLane({
                 onPress={() => {
                   if (chestOpen) return;
                   openChest(chestId);
-                  notify('🎁 Sandık açıldı!', `+${XP.chest} XP kazandın. Bölüm ${u + 1} tamam!`);
+                  notify('🎁 Sandık açıldı!', `+${XP.chest} ⭐ kazandın. Bölüm ${u + 1} tamam!`);
                 }}
               />
             </View>
@@ -312,7 +312,7 @@ export function GrammarLane({ compact }: { compact?: boolean }) {
     if (node.kind !== 'chest') return openNode(node);
     if (st === 'done') return;
     openChest(node.id);
-    notify('🎁 Sandık açıldı!', `+${XP.chest} XP kazandın. Gramer Yolu’nda böyle devam!`);
+    notify('🎁 Sandık açıldı!', `+${XP.chest} ⭐ kazandın. Gramer Yolu’nda böyle devam!`);
   };
 
   return (

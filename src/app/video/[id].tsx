@@ -198,7 +198,7 @@ function Player({ v }: { v: GrammarVideo }) {
             <Text style={styles.endTitle}>Video bitti!</Text>
             {quizzes ? (
               <Text style={styles.endSub}>
-                Sorular: {score}/{quizzes} doğru · +{XP} XP
+                Sorular: {score}/{quizzes} doğru · +{XP} ⭐
               </Text>
             ) : null}
             {lesson ? (
@@ -262,18 +262,28 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: STAGE.bg, overflow: 'hidden' },
   inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 12 },
   segments: { flexDirection: 'row', gap: 4, paddingTop: 8 },
-  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF33', overflow: 'hidden' },
-  segmentFill: { height: '100%', backgroundColor: '#FFFFFF' },
+  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#3B2E5A1F', overflow: 'hidden' },
+  segmentFill: { height: '100%', backgroundColor: '#FF5E97' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   close: { color: STAGE.text, fontSize: 22 },
   title: { flex: 1, color: STAGE.text, fontSize: 16, fontWeight: '900' },
   stage: { flex: 1, width: '100%' },
-  pausedOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#00000055' },
-  pausedIcon: { color: '#FFFFFF', fontSize: 64 },
+  pausedOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF99' },
+  pausedIcon: { color: STAGE.text, fontSize: 64 },
   controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 28, paddingVertical: 14 },
-  control: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF1A' },
-  controlBig: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FFFFFF33' },
-  controlText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  control: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: STAGE.line,
+  },
+  controlBig: { width: 70, height: 70, borderRadius: 35 },
+  controlText: { color: STAGE.text, fontSize: 20, fontWeight: '900' },
   endTitle: { color: STAGE.text, fontSize: 30, fontWeight: '900', textAlign: 'center' },
   endSub: { color: STAGE.soft, fontSize: 17, fontWeight: '700', textAlign: 'center' },
 });

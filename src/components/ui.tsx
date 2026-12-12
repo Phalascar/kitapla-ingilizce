@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BottomTabInset, LevelColors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, LevelColors, MaxContentWidth, Pastel, Spacing, type PastelName } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Sayfa iskeleti: güvenli alan, ortalanmış içerik, isteğe bağlı kaydırma. */
@@ -184,8 +184,14 @@ export function BackLink({ label = '← Geri', fallback = '/' }: { label?: strin
     <Pressable
       onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
       hitSlop={10}
-      style={{ alignSelf: 'flex-start' }}>
-      <Text style={{ color: theme.tint, fontWeight: '700', fontSize: 16 }}>{label}</Text>
+      accessibilityRole="button"
+      accessibilityLabel={label.replace('← ', '')}
+      style={({ pressed }) => [
+        styles.back,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && { borderBottomWidth: 1, marginTop: 2 },
+      ]}>
+      <Text style={{ color: theme.text, fontWeight: '900', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -246,6 +252,71 @@ export function Pill({ icon, label, color }: { icon: string; label: ReactNode; c
   );
 }
 
+/**
+ * Büyük resimli kutu: ortada kocaman bir resim (emoji), altında kısa bir başlık.
+ * Renk ya pastel tonlardan biri (tone) ya da kendi rengi (color) olur.
+ */
+export function PicTile({
+  emoji,
+  title,
+  sub,
+  tone = 'sky',
+  color,
+  onPress,
+  wide,
+  badge,
+}: {
+  emoji: string;
+  title: string;
+  sub?: string;
+  tone?: PastelName;
+  color?: string;
+  onPress: () => void;
+  /** satırın tamamını kaplar, resim solda durur */
+  wide?: boolean;
+  /** sağ üst köşedeki küçük etiket (⭐ 2, Yeni! …) */
+  badge?: string;
+}) {
+  const theme = useTheme();
+  const p = color ? { bg: `${color}22`, edge: `${color}55`, ink: color } : Pastel[tone];
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={sub ? `${title}, ${sub}` : title}
+      style={({ pressed }) => [
+        styles.tile,
+        wide ? styles.tileWide : styles.tileHalf,
+        { backgroundColor: theme.backgroundElement, borderColor: p.edge },
+        pressed && styles.tilePressed,
+      ]}>
+      <View style={[styles.tileArt, wide && styles.tileArtWide, { backgroundColor: p.bg }]}>
+        <Text style={{ fontSize: wide ? 54 : 58 }}>{emoji}</Text>
+      </View>
+      <View style={[{ gap: 2 }, wide ? { flex: 1 } : { alignItems: 'center' }]}>
+        <Text style={[styles.tileTitle, { color: theme.text }, !wide && { textAlign: 'center' }]} numberOfLines={2}>
+          {title}
+        </Text>
+        {sub ? (
+          <Text style={[styles.tileSub, { color: p.ink }, !wide && { textAlign: 'center' }]} numberOfLines={2}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      {badge ? (
+        <View style={[styles.tileBadge, { backgroundColor: p.ink }]}>
+          <Text style={styles.tileBadgeText}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** PicTile'ları ikişer ikişer dizer (tek kalan satırın tamamını kaplar). */
+export function TileGrid({ children }: { children: ReactNode }) {
+  return <View style={styles.tileGrid}>{children}</View>;
+}
+
 /** Web'de window.confirm, mobilde Alert ile onay ister. */
 export async function confirmAsync(title: string, message: string): Promise<boolean> {
   if (Platform.OS === 'web') return window.confirm(`${title}\n\n${message}`);
@@ -267,15 +338,15 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     gap: Spacing.three,
   },
-  title: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
+  title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
   sub: { fontSize: 16, lineHeight: 22 },
   section: { fontSize: 20, fontWeight: '900', marginTop: Spacing.two },
   body: { fontSize: 16, lineHeight: 23 },
-  card: { borderRadius: 22, padding: Spacing.three, borderWidth: 2, borderBottomWidth: 5, gap: Spacing.two },
+  card: { borderRadius: 26, padding: Spacing.three, borderWidth: 2, borderBottomWidth: 5, gap: Spacing.two },
   cardPressed: { borderBottomWidth: 2, marginTop: 3 },
-  button: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  button: { borderRadius: 20, paddingVertical: 15, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   buttonSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 },
-  buttonText: { fontSize: 16, fontWeight: '900', letterSpacing: 0.3 },
+  buttonText: { fontSize: 17, fontWeight: '900', letterSpacing: 0.3 },
   badge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'flex-start' },
   badgeLarge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
@@ -303,4 +374,16 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wordChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  back: { alignSelf: 'flex-start', borderWidth: 2, borderBottomWidth: 3, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  tile: { borderRadius: 28, borderWidth: 2, borderBottomWidth: 6, padding: 12, gap: 10 },
+  tileHalf: { flexBasis: '40%', flexGrow: 1, alignItems: 'stretch' },
+  tileWide: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 14 },
+  tilePressed: { borderBottomWidth: 2, marginTop: 4, transform: [{ scale: 0.98 }] },
+  tileArt: { height: 112, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  tileArtWide: { width: 104, height: 96 },
+  tileTitle: { fontSize: 18, fontWeight: '900', lineHeight: 23 },
+  tileSub: { fontSize: 14, fontWeight: '800' },
+  tileBadge: { position: 'absolute', top: 8, right: 8, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  tileBadgeText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
 });

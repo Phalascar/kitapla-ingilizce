@@ -27,12 +27,13 @@ import { sentence, type VScene } from '@/data/grammar-videos';
 import { sfx } from '@/lib/sfx';
 import { speak } from '@/lib/speech';
 
-/** Video sahnesi her zaman koyu zeminde: tema renklerinden bağımsız */
+/** Video sahnesi: açık, gökyüzü mavisi zemin (çocuklar için koyu ekran yok) */
 export const STAGE = {
-  bg: '#13122A',
-  panel: '#1F1D40',
-  text: '#FFFFFF',
-  soft: '#BDB9E8',
+  bg: '#EEF6FF',
+  panel: '#FFFFFF',
+  text: '#3B2E5A',
+  soft: '#7F749C',
+  line: '#D9D0EE',
   ok: '#22C55E',
   bad: '#EF4444',
 };
@@ -95,8 +96,8 @@ function Caption({ text, delay }: { text: string; delay: number }) {
 
 function Chip({ text, hi, color, big }: { text: string; hi?: boolean; color: string; big?: boolean }) {
   return (
-    <View style={[styles.chip, big && styles.chipBig, { backgroundColor: hi ? color : STAGE.panel, borderColor: hi ? color : '#3A3770' }]}>
-      <Text style={[styles.chipText, big && { fontSize: 24 }]}>{text}</Text>
+    <View style={[styles.chip, big && styles.chipBig, { backgroundColor: hi ? color : STAGE.panel, borderColor: hi ? color : STAGE.line }]}>
+      <Text style={[styles.chipText, big && { fontSize: 24 }, hi && { color: '#FFFFFF' }]}>{text}</Text>
     </View>
   );
 }
@@ -205,7 +206,7 @@ function TableScene({ s, color }: { s: Extract<VScene, { t: 'table' }>; color: s
               →
             </Animated.Text>
             <Animated.View entering={ZoomIn.delay(550 + i * 800).springify()} style={[styles.cellBox, { backgroundColor: color }]}>
-              <Text style={[styles.cell, { fontWeight: '900' }]}>{b}</Text>
+              <Text style={[styles.cell, { fontWeight: '900', color: '#FFFFFF' }]}>{b}</Text>
             </Animated.View>
           </Animated.View>
         ))}
@@ -324,13 +325,13 @@ function TipScene({ s, color }: { s: Extract<VScene, { t: 'tip' }>; color: strin
       <Animated.View entering={SlideInLeft.duration(450)} style={[styles.tipCard, { borderColor: STAGE.bad }]}>
         <Text style={styles.tipMark}>❌</Text>
         <View>
-          <Text style={[styles.tipText, { color: '#FCA5A5' }]}>{s.wrong}</Text>
+          <Text style={[styles.tipText, { color: '#D93A4A' }]}>{s.wrong}</Text>
           <Animated.View style={[styles.strike, line]} />
         </View>
       </Animated.View>
       <Animated.View entering={SlideInRight.delay(1500).duration(450)} style={[styles.tipCard, { borderColor: STAGE.ok }]}>
         <Text style={styles.tipMark}>✅</Text>
-        <Text style={[styles.tipText, { color: '#86EFAC' }]}>{s.right}</Text>
+        <Text style={[styles.tipText, { color: '#1E9A60' }]}>{s.right}</Text>
       </Animated.View>
       <Animated.View entering={FadeInUp.delay(2000)} style={styles.mascotRow}>
         <Text style={{ fontSize: 34 }}>{MASCOT}</Text>
@@ -376,11 +377,11 @@ function QuizScene({ s, color, onDone }: { s: Extract<VScene, { t: 'quiz' }>; co
                   styles.option,
                   {
                     backgroundColor: state === 'ok' ? STAGE.ok : state === 'bad' ? STAGE.bad : STAGE.panel,
-                    borderColor: state === 'idle' ? '#3A3770' : 'transparent',
+                    borderColor: state === 'idle' ? STAGE.line : 'transparent',
                   },
                   pressed && { transform: [{ scale: 0.97 }] },
                 ]}>
-                <Text style={styles.optionText}>{o}</Text>
+                <Text style={[styles.optionText, state !== 'idle' && { color: '#FFFFFF' }]}>{o}</Text>
               </Pressable>
             </Animated.View>
           );

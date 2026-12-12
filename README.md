@@ -4,14 +4,17 @@ Türkçe konuşanlar için, seviyeli kitaplar okuyarak İngilizce öğreten mobi
 
 ## Neler var
 
-- **Dört sekme:** 🏠 Öğren, 🎮 Oyna, 📚 Oku, 🙂 Ben.
-  - **Öğren** ekranında tek bir büyük "Devam" düğmesi sıradaki doğru adımı açar: seviye testi, günün dersi, birikmiş tekrar ya da seçili yoldaki sıradaki durak. Altında ek görevler, günün sözü ve ilerleme haritaları var.
-  - **Ben** sekmesinde istatistikler, kelime defteri, sözlük, kelime listeleri, TOEFL ve ayarlar.
-- **İlk açılış:** Üç kısa soru: kim öğreniyor (çocuk / genç-yetişkin), günde ne kadar, ses geliyor mu? Sonra doğrudan ilk derse ya da seviye testine gidilir.
-- **🧒 Çocuk modu:** Pastel renkler, resimli sorular (kelimeyi duy → resmi seç, resmi gör → kelimeyi seç), kısa dersler; TOEFL, Kalıplar yolu ve gramer önerileri gizlenir. Ayarlardan açılıp kapanır.
+- **Çocuklar için tasarım:** Uygulama yalnızca çocuklar için. Her zaman açık, krem zeminli pastel tema (telefon koyu moddayken de), büyük resimli kutular, büyük düğmeler, kısa yazılar. Puanlara "yıldız" denir.
+- **Dört sekme:** 🏠 Ana sayfa, 🎮 Oyunlar, 📚 Kitaplar, 🐛 Ben.
+  - **Ana sayfa:** Selam, seri ve yıldızlar; tek büyük "Günün dersi" kartı (ders bitince sıradaki kelime setini açar) ve dört resimli kutu: Çizgi Dersler, Kelime Yolu, Videolar, Hikâyeler.
+  - **Oyunlar:** Çocuklara uygun 9 oyun büyük kutular halinde (Anahtar Nerede?, Hafıza Kartları, Kelime Avı, Harf Karıştır, Adam Asmaca, Zamana Karşı, Beş Harf, Dinle Yaz, Çapraz Bulmaca).
+  - **Kitaplar:** Resimli kitaplar, masallar ve çocuk klasikleri rafları; altında kolay (A1–A2) kısa hikâyeler kapak kapak.
+  - **Ben:** Seri, yıldız, kelime ve kitap sayaçları, kelime defteri, kelime arama ve ayarlar.
+- **İlk açılış:** Kıpır kendini tanıtır, günde kaç yeni kelime (3/5/8) sorulur, ses denenir; sonra doğrudan ilk derse gidilir. Seviye testi yok, herkes A1'den başlar.
+- **Gizlenen bölümler:** TOEFL, seviye testi, Kalıplar yolu, dünya klasikleri, günlük oyunlar ve ileri oyunlar (Dedektif, Eş mi Zıt mı, Cümle Kur) arayüzde görünmez; kodları duruyor. Eski "yetişkin" kayıtları da çocuk modunda açılır.
 - **🔊 Ses:** Çizgi derslerin anlatımı, resimli kelimeler ve A1 kelimeleri için uygulamayla gelen kayıtlı sesler kullanılabilir (ElevenLabs ile üretilir, bkz. "Kayıtlı sesler"). Kaydı olmayan metinleri telefonun kendi İngilizce sesi okur. Uygulama telefonda İngilizce ses olup olmadığını kontrol eder; ses çıkmazsa ne yapılacağını anlatır ve ses ayarlarını ya da Google Konuşma Hizmetleri'ni açan düğmeler gösterir. Ayarlarda "Ses testi" var. Doğru/yanlış, seri, ders sonu ve sandık için kısa ses efektleri ve titreşim de var (ayarlardan kapatılabilir).
-- **🎬 Çizgi dersler:** Çocuklar için 10 kısa animasyonlu ders (meyve ve sebzeler, hayvanlar, renkler, sayılar, vücut, giysiler, taşıtlar, hava, aile, okul çantası). Kıpır her sahnede bir kelimeyi zıplayan resimlerle ve kısa bir cümleyle anlatır; sonunda 4 soruluk "dinle, resmi bul" oyunu ve yıldızlar var. Çocuk modunda Öğren ekranında, herkes için Oyna sekmesinde.
-- **🎞️ Gramer videoları:** Story tarzında, 2–3 dakikalık hareketli gramer anlatımları: am/is/are, there is/are, Present Simple, Present Continuous, can, Past Simple, be going to ve karşılaştırma. Her videoda ne zaman kullanıldığı, kalıp, tablolar, yazım kuralları, zaman ifadeleri, bol örnek, olumsuz ve soru hâline geçerken yer değiştiren kelimeler, kısa cevaplar, sık yapılan hatalar, özet ve üç hızlı soru var. Video gibi kendiliğinden akar; duraklatılabilir, sahne atlanabilir. Kayıtlı seslendirme varsa (Türkçe anlatım, İngilizce örnekler) sahneler sesle birlikte ilerler, yoksa sessiz oynar. Gramer Yolu'nda her dersten önce story halkalı bir 🎬 durağı olarak durur; ayrıca ders sayfasında, Oyna sekmesinde ve yetişkinler için Öğren ekranında. Bunlar uygulamanın içinde çalışan animasyonlardır, MP4 dosyası değildir.
+- **🎬 Çizgi dersler:** Çocuklar için 10 kısa animasyonlu ders (meyve ve sebzeler, hayvanlar, renkler, sayılar, vücut, giysiler, taşıtlar, hava, aile, okul çantası). Kıpır her sahnede bir kelimeyi zıplayan resimlerle ve kısa bir cümleyle anlatır; sonunda 4 soruluk "dinle, resmi bul" oyunu ve yıldızlar var. Ana sayfadaki "Çizgi Dersler" kutusundan açılır.
+- **🎞️ Gramer videoları:** Story tarzında, 2–3 dakikalık hareketli gramer anlatımları: am/is/are, there is/are, Present Simple, Present Continuous, can, Past Simple, be going to ve karşılaştırma. Her videoda ne zaman kullanıldığı, kalıp, tablolar, yazım kuralları, zaman ifadeleri, bol örnek, olumsuz ve soru hâline geçerken yer değiştiren kelimeler, kısa cevaplar, sık yapılan hatalar, özet ve üç hızlı soru var. Video gibi kendiliğinden akar; duraklatılabilir, sahne atlanabilir. Kayıtlı seslendirme varsa (Türkçe anlatım, İngilizce örnekler) sahneler sesle birlikte ilerler, yoksa sessiz oynar. Ana sayfadaki "Videolar" kutusundan açılır; ayrıca Gramer Yolu'nda her dersten önce story halkalı bir 🎬 durağı olarak durur. Video ekranı da açık renklidir. Bunlar uygulamanın içinde çalışan animasyonlardır, MP4 dosyası değildir.
 - **💬 Günün sözü:** Bilim insanları, filozoflar, yazarlar ve atasözlerinden her gün bir söz; dinlenebilir, dokununca Türkçesi ve kısa bir bilgi açılır. Yalnızca kaynağı belli sözler alındı; şarkı sözü yok.
 - **☀️ Günün dersi:** Uygulama günün ilk açılışında 5 dakikalık bir ders açar. Ders, maskot Kıpır eşliğinde şunları sırayla yaptırır:
   - yeni kelimeler (şıklı sorular, bilmiyorsan "Bilmiyorum, öğret");
@@ -122,7 +125,7 @@ Gramer videoları yaklaşık 11.300 karakter, geri kalanlar (çizgi dersler, res
 
 | Yol | İçerik |
 |---|---|
-| `src/app/` | Ekranlar (Expo Router): sekmeler (Öğren, Oyna, Oku, Ben), `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `cartoon/[id]` (çizgi dersler), `video/[id]` (gramer videoları), `profile` |
+| `src/app/` | Ekranlar (Expo Router): sekmeler (Ana sayfa, Oyunlar, Kitaplar, Ben), `cartoons` ve `videos` listeleri, `welcome` (ilk açılış), `daily`, `vocab/`, `book/[id]`, `word/[w]`, `grammar/`, `path/`, `toefl/`, `games/[game]`, `cartoon/[id]` (çizgi dersler), `video/[id]` (gramer videoları), `profile` |
 | `src/lib/` | Veri erişimi, sözlük, kelime kökü bulma, aralıklı tekrar, kayıt (store), görevler, harita, gramer, bildirimler |
 | `src/lib/games/` | Oyunların kelime ve cümle havuzu, bulmaca ve kelime avı üreticileri |
 | `src/components/` | Ortak bileşenler; `games/` oyun ekranları, `quiz-runner` soru çözücü, `toefl-tasks` TOEFL alıştırmaları, `video-scenes` gramer videosu sahneleri |

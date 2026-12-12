@@ -61,7 +61,7 @@ export type Settings = {
   sound: boolean;
   /** dokunma titreşimi */
   haptics: boolean;
-  /** çocuk modu: tatlı tema, resimli sorular, kısa dersler, TOEFL gizli */
+  /** çocuk modu: resimli sorular, kısa dersler. Uygulama artık yalnızca çocuklar için: hep açık. */
   kid: boolean;
 };
 
@@ -106,7 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speakOff: false,
   sound: true,
   haptics: true,
-  kid: false,
+  kid: true,
 };
 
 export function dateKey(d = new Date()): string {
@@ -224,7 +224,8 @@ function migrate(saved: AppState): AppState {
     dailyShown: saved.dailyShown ?? null,
     // eski kullanıcılar seviye testini yaptıysa açılış sorularını görmez
     onboarded: saved.onboarded ?? saved.testDone,
-    settings: { ...DEFAULT_SETTINGS, ...saved.settings },
+    // uygulama yalnızca çocuklar için: eski "yetişkin" kayıtları da çocuk modunda açılır
+    settings: { ...DEFAULT_SETTINGS, ...saved.settings, kid: true },
   };
   if (s.today.date !== dateKey()) return { ...s, today: emptyDay(s) };
   const fresh = emptyDay(s);
@@ -474,11 +475,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ state, ready, ...actions }), [state, ready, actions]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
-}
-
-/** Çocuk modu açık mı? (sağlayıcının dışında da güvenle çağrılabilir; tema bunu kullanır) */
-export function useKidMode(): boolean {
-  return useContext(StoreContext)?.state.settings.kid ?? false;
 }
 
 export function useStore(): Store {

@@ -46,7 +46,7 @@ export default function ProfileScreen() {
   }
 
   async function reset() {
-    if (await confirmAsync('İlerlemeyi sıfırla', 'Seviyen, serin, XP ve kelime defterin silinecek. Emin misin?')) {
+    if (await confirmAsync('İlerlemeyi sıfırla', 'Serin, yıldızların ve kelime defterin silinecek. Emin misin?')) {
       resetAll();
     }
   }
@@ -68,16 +68,7 @@ export default function ProfileScreen() {
   return (
     <Screen tabBar={false}>
       <BackLink fallback="/" />
-      <Title>Profil ve ayarlar</Title>
-
-      <Card>
-        <SectionTitle>🧒 Kim kullanıyor?</SectionTitle>
-        <Body muted>Çocuk modunda renkler tatlılaşır, sorular resimli olur, dersler kısalır ve TOEFL gizlenir.</Body>
-        <View style={styles.chips}>
-          <Chip label="🧒 Çocuk modu" active={s.kid} onPress={() => setSettings({ kid: true })} />
-          <Chip label="🧑 Genç / yetişkin" active={!s.kid} onPress={() => setSettings({ kid: false })} />
-        </View>
-      </Card>
+      <Title>Ayarlar ⚙️</Title>
 
       <Card>
         <SectionTitle>🔊 Ses ve titreşim</SectionTitle>

@@ -74,7 +74,7 @@ export default function DailyScreen() {
         <Card style={[styles.hero, { backgroundColor: theme.hero, borderColor: theme.heroDark }]}>
           <Text style={styles.heroTitle}>{done ? 'Bir ders daha 💪' : 'Günün dersi ☀️'}</Text>
           <Text style={styles.heroSub}>
-            Yaklaşık {kid ? 3 : 5} dakika · {plan.steps.length} adım · +{XP.day} XP seri ödülü
+            Yaklaşık {kid ? 3 : 5} dakika · {plan.steps.length} adım · +{XP.day} ⭐ seri ödülü
           </Text>
           <View style={styles.parts}>
             {plan.parts.map((p) => (

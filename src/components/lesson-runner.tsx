@@ -573,7 +573,7 @@ function ResultView({ summary, label, onDone }: { summary: LessonSummary; label:
           </Animated.Text>
           <Text style={[styles.resultTitle, { color: theme.text }]}>Ders tamamlandı!</Text>
           <View style={styles.pills}>
-            <Pill icon="⭐" label={`+${summary.xp} XP`} color={theme.gold} />
+            <Pill icon="⭐" label={`+${summary.xp}`} color={theme.gold} />
             <Pill icon="🎯" label={`%${pct}`} color={theme.success} />
             {summary.learned ? <Pill icon="🌱" label={`${summary.learned} kelime`} color={theme.success} /> : null}
             {summary.bestCombo >= 3 ? <Pill icon="🔥" label={`${summary.bestCombo} seri`} color={theme.fire} /> : null}

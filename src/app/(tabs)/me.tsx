@@ -1,13 +1,13 @@
-// "Ben" sekmesi: istatistiklerim, kelime defterim, sözlük, kelime listeleri ve ayarlar.
+// "Ben" sekmesi: yıldızlarım ve serim, kelime defterim, kelime arama ve ayarlar.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Body, Button, Card, Chip, LevelBadge, Pill, Row, Screen, SectionTitle } from '@/components/ui';
+import { Body, Button, Card, Chip, LevelBadge, MASCOT, Row, Screen, SectionTitle } from '@/components/ui';
+import { Pastel, type PastelName } from '@/constants/theme';
 import { preloadDictionary, searchDictionary, type SearchHit } from '@/lib/dictionary';
 import { isDue, strength, type Strength } from '@/lib/srs';
 import { speak } from '@/lib/speech';
-import { ROUTES } from '@/lib/routes';
 import { currentStreak, useStore } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
 import { ALL_TIERS, tierStats } from '@/lib/vocab';
@@ -95,39 +95,46 @@ function DictionarySearch() {
   );
 }
 
+function Stat({ emoji, value, label, tone }: { emoji: string; value: number; label: string; tone: PastelName }) {
+  const theme = useTheme();
+  const p = Pastel[tone];
+  return (
+    <View style={[styles.stat, { backgroundColor: p.bg, borderColor: p.edge }]}>
+      <Text style={{ fontSize: 34 }}>{emoji}</Text>
+      <Text style={[styles.statBig, { color: p.ink }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: theme.text }]}>{label}</Text>
+    </View>
+  );
+}
+
 function Header() {
   const theme = useTheme();
   const { state } = useStore();
-  const kid = state.settings.kid;
   const learned = ALL_TIERS.reduce((n, t) => n + tierStats(t.id, state.vocab).seen, 0);
   const books = Object.values(state.books).filter((b) => b.finished).length;
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row style={{ gap: 12 }}>
-          <View style={[styles.avatar, { backgroundColor: theme.tintSoft, borderColor: theme.tint }]}>
-            <Text style={{ fontSize: 34 }}>{kid ? '🧸' : '🙂'}</Text>
+          <View style={[styles.avatar, { backgroundColor: Pastel.mint.bg, borderColor: Pastel.mint.edge }]}>
+            <Text style={{ fontSize: 40 }}>{MASCOT}</Text>
           </View>
-          <View style={{ gap: 4 }}>
-            <Text style={[styles.name, { color: theme.text }]}>Ben</Text>
-            {state.level ? <LevelBadge level={state.level} /> : null}
-          </View>
+          <Text style={[styles.name, { color: theme.text }]}>Benim köşem</Text>
         </Row>
         <Pressable
           onPress={() => router.push('/profile')}
           accessibilityRole="button"
           accessibilityLabel="Ayarlar"
           style={({ pressed }) => [styles.gear, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && { opacity: 0.6 }]}>
-          <Text style={{ fontSize: 18 }}>⚙️</Text>
-          <Text style={{ color: theme.text, fontWeight: '900' }}>Ayarlar</Text>
+          <Text style={{ fontSize: 22 }}>⚙️</Text>
         </Pressable>
       </Row>
-      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-        <Pill icon="🔥" label={`${currentStreak(state)} gün`} color={theme.fire} />
-        <Pill icon="⭐" label={`${state.xp} XP`} color={theme.gold} />
-        <Pill icon="🔤" label={`${learned} kelime`} color={theme.tint} />
-        <Pill icon="📚" label={`${books} kitap`} color={theme.success} />
-      </Row>
+      <View style={styles.stats}>
+        <Stat emoji="🔥" value={currentStreak(state)} label="gün üst üste" tone="peach" />
+        <Stat emoji="⭐" value={state.xp} label="yıldız" tone="sun" />
+        <Stat emoji="🍎" value={learned} label="kelime" tone="mint" />
+        <Stat emoji="📚" value={books} label="kitap" tone="sky" />
+      </View>
     </View>
   );
 }
@@ -135,7 +142,6 @@ function Header() {
 export default function MeScreen() {
   const theme = useTheme();
   const { state, removeWord } = useStore();
-  const kid = state.settings.kid;
   const [filter, setFilter] = useState<Strength | 'all'>('all');
   const cards = Object.values(state.words).sort((a, b) => b.addedAt - a.addedAt);
   const due = cards.filter((c) => isDue(c)).length;
@@ -147,19 +153,17 @@ export default function MeScreen() {
     <Screen>
       <Header />
 
-      <SectionTitle>📖 Sözlük</SectionTitle>
-      <Body muted>25 bin kelime: anlamlar, telaffuz, fiil halleri, eş ve zıt anlamlılar. İnternetsiz çalışır.</Body>
-      <DictionarySearch />
-
-      <SectionTitle>📒 Kelime Defterim</SectionTitle>
-      <Row style={{ gap: 12 }}>
-        {(['yeni', 'öğreniliyor', 'öğrenildi'] as Strength[]).map((s) => (
-          <Card key={s} style={styles.stat} onPress={() => setFilter(filter === s ? 'all' : s)}>
-            <Text style={[styles.statBig, { color: strengthColor[s] }]}>{count(s)}</Text>
-            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{STRENGTH_LABEL[s]}</Body>
-          </Card>
-        ))}
-      </Row>
+      <SectionTitle>📒 Kelime defterim</SectionTitle>
+      {cards.length > 0 ? (
+        <Row style={{ gap: 12 }}>
+          {(['yeni', 'öğreniliyor', 'öğrenildi'] as Strength[]).map((s) => (
+            <Card key={s} style={styles.count} onPress={() => setFilter(filter === s ? 'all' : s)}>
+              <Text style={[styles.statBig, { color: strengthColor[s] }]}>{count(s)}</Text>
+              <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{STRENGTH_LABEL[s]}</Body>
+            </Card>
+          ))}
+        </Row>
+      ) : null}
 
       {cards.length > 0 ? (
         <Button
@@ -170,8 +174,8 @@ export default function MeScreen() {
       ) : (
         <Card>
           <Body>Defterin henüz boş.</Body>
-          <Body muted>Kitap okurken ya da sözlükte bir kelimeye dokun ve “Deftere ekle”ye bas.</Body>
-          <Button label="Kütüphaneye git" onPress={() => router.navigate('/library')} />
+          <Body muted>Kitap okurken bir kelimeye dokun ve “Deftere ekle”ye bas.</Body>
+          <Button label="📚 Kitaplara git" onPress={() => router.navigate('/library')} />
         </Card>
       )}
 
@@ -214,38 +218,22 @@ export default function MeScreen() {
         })}
       </View>
 
-      <SectionTitle>📋 Kelime listeleri</SectionTitle>
-      <Body muted>Her seviyenin bütün kelimeleri; öğrendiklerin işaretli.</Body>
-      <Row style={{ flexWrap: 'wrap' }}>
-        {ALL_TIERS.map((t) => (
-          <Chip
-            key={t.id}
-            label={`${t.emoji} ${t.id === 'PV' || t.id === 'ID' ? t.name : t.id}`}
-            onPress={() => router.push({ pathname: '/vocab/list', params: { tier: t.id } })}
-          />
-        ))}
-      </Row>
-
-      {kid ? null : (
-        <Card>
-          <SectionTitle>🎓 TOEFL hazırlık</SectionTitle>
-          <Body>
-            Yeni TOEFL iBT görev tiplerine göre alıştırmalar: kelime tamamlama, okuma, dinleme, cümle kurma, e-posta ve akademik
-            tartışma yazma, konuşma pratiği ve akademik kelimeler.
-          </Body>
-          <Button label="TOEFL bölümünü aç" variant="secondary" onPress={() => router.push(ROUTES.toefl)} />
-        </Card>
-      )}
+      <SectionTitle>🔍 Kelime ara</SectionTitle>
+      <Body muted>İngilizce ya da Türkçe yaz: anlamını ve okunuşunu göster.</Body>
+      <DictionarySearch />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14 },
-  avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 26, fontWeight: '900' },
-  gear: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 2, borderBottomWidth: 4, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
-  statBig: { fontSize: 26, fontWeight: '800' },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  stat: { flexBasis: '40%', flexGrow: 1, alignItems: 'center', borderWidth: 2, borderBottomWidth: 5, borderRadius: 24, paddingVertical: 14 },
+  statLabel: { fontSize: 14, fontWeight: '800' },
+  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 28, fontWeight: '900' },
+  gear: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderRadius: 26 },
+  count: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14 },
+  statBig: { fontSize: 28, fontWeight: '900' },
   word: { fontSize: 18, fontWeight: '700' },
   search: { borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },

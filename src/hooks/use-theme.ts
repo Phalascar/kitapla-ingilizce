@@ -1,16 +1,6 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { Colors } from '@/constants/theme';
 
-import { Colors, KidColors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useKidMode } from '@/lib/store';
-
+/** Uygulama her zaman açık, pastel temada: telefonun koyu modu renkleri değiştirmez. */
 export function useTheme() {
-  const scheme = useColorScheme();
-  const kid = useKidMode();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return kid ? KidColors[theme] : Colors[theme];
+  return Colors.light;
 }

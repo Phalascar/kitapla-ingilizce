@@ -1,13 +1,19 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 
+import { Colors } from '@/constants/theme';
 import { syncReminders } from '@/lib/reminders';
 import { configureFeedback } from '@/lib/sfx';
 import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
+
+// her zaman açık tema: ekran geçişlerinde de krem zemin görünsün
+const NAV_THEME = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: Colors.light.background, card: Colors.light.background, primary: Colors.light.tint },
+};
 
 function AppStack() {
   const { ready, state } = useStore();
@@ -38,7 +44,9 @@ function AppStack() {
       <Stack.Screen name="review" />
       <Stack.Screen name="test" />
       <Stack.Screen name="games/[game]" />
+      <Stack.Screen name="cartoons" />
       <Stack.Screen name="cartoon/[id]" />
+      <Stack.Screen name="videos" />
       <Stack.Screen name="video/[id]" />
       <Stack.Screen name="word/[w]" />
       <Stack.Screen name="grammar/index" />
@@ -58,9 +66,8 @@ function AppStack() {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={NAV_THEME}>
       <StoreProvider>
         <AppStack />
       </StoreProvider>

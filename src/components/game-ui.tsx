@@ -210,7 +210,7 @@ export function GameResult({
         <Text style={[styles.resultTitle, { color: theme.text }]}>{title}</Text>
         <Text style={[styles.resultScore, { color: theme.tint }]}>{score} puan</Text>
         <Body muted>{record ? '🏆 Yeni rekor!' : best > 0 ? `En iyi skorun: ${Math.max(best, score)}` : 'İlk skorun kaydedildi'}</Body>
-        <Body muted>+{xp} XP</Body>
+        <Body muted>+{xp} ⭐</Body>
       </Card>
       {children}
       {words && words.length > 0 && (

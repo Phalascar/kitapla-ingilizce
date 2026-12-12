@@ -1,6 +1,6 @@
 {
   "name": "kitapla-ingilizce",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

@@ -9,7 +9,7 @@ export default function PathScreen() {
   return (
     <Screen tabBar={false}>
       <BackLink fallback="/" />
-      <Title sub="Kelimeler ve gramer ayrı yollarda: ikisinde de adım adım ilerle.">Öğrenme haritası 🗺️</Title>
+      <Title sub="Her durakta yeni kelimeler var. Adım adım ilerle, sandıkları aç!">Kelime Yolu 🗺️</Title>
       <LearningMap initialLane={(lane === 'grammar' ? 'grammar' : 'vocab') as Lane} />
     </Screen>
   );

@@ -13,16 +13,16 @@ export default function AppTabs() {
       <TabList asChild>
         <BottomBar>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton icon="🏠">Öğren</TabButton>
+            <TabButton icon="🏠">Ana sayfa</TabButton>
           </TabTrigger>
           <TabTrigger name="games" href="/games" asChild>
-            <TabButton icon="🎮">Oyna</TabButton>
+            <TabButton icon="🎮">Oyunlar</TabButton>
           </TabTrigger>
           <TabTrigger name="library" href="/library" asChild>
-            <TabButton icon="📚">Oku</TabButton>
+            <TabButton icon="📚">Kitaplar</TabButton>
           </TabTrigger>
           <TabTrigger name="me" href="/me" asChild>
-            <TabButton icon="🙂">Ben</TabButton>
+            <TabButton icon="🐛">Ben</TabButton>
           </TabTrigger>
         </BottomBar>
       </TabList>
@@ -46,16 +46,16 @@ function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
 function BottomBar(props: TabListProps) {
   const theme = useTheme();
   return (
-    <View style={[styles.bar, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
+    <View style={[styles.bar, { backgroundColor: theme.backgroundElement, borderTopColor: theme.border }]}>
       <View {...props} style={styles.inner} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { borderTopWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  bar: { borderTopWidth: 2, alignItems: 'center' },
   inner: { flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, paddingVertical: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
-  icon: { fontSize: 22 },
-  label: { fontSize: 12, fontWeight: '900' },
+  icon: { fontSize: 26 },
+  label: { fontSize: 13, fontWeight: '900' },
 });

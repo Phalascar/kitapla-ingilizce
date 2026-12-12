@@ -214,7 +214,7 @@ export default function BookScreen() {
         <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
           <Text style={{ fontSize: 48 }}>📖✨</Text>
           <Text style={[styles.doneTitle, { color: theme.text }]}>{book.t}</Text>
-          <Body muted>+10 XP kitap bonusu</Body>
+          <Body muted>+10 ⭐ kitap ödülü</Body>
         </Card>
         {learned.length > 0 && (
           <Card>

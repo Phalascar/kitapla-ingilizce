@@ -11,15 +11,15 @@ export function openVideo(id: string) {
   router.push({ pathname: '/video/[id]', params: { id } });
 }
 
-/** Videonun küçük kapağı: koyu zemin, ortada oynat düğmesi */
+/** Videonun küçük kapağı: açık zemin, köşede oynat düğmesi */
 export function VideoThumb({ v, watched, wide }: { v: GrammarVideo; watched: boolean; wide?: boolean }) {
   return (
     <Pressable
       onPress={() => openVideo(v.id)}
       accessibilityRole="button"
       accessibilityLabel={`Gramer videosu: ${v.en}`}
-      style={({ pressed }) => [styles.thumb, wide && styles.wide, { borderColor: v.color }, pressed && { transform: [{ scale: 0.97 }] }]}>
-      <View style={[styles.glow, { backgroundColor: `${v.color}55` }]} />
+      style={({ pressed }) => [styles.thumb, wide && styles.wide, { borderColor: `${v.color}66` }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <View style={[styles.glow, { backgroundColor: `${v.color}22` }]} />
       <Text style={{ fontSize: wide ? 40 : 34 }}>{v.emoji}</Text>
       <View style={[styles.play, { backgroundColor: v.color }]}>
         <Text style={styles.playText}>▶</Text>
@@ -60,7 +60,8 @@ const styles = StyleSheet.create({
     height: 190,
     borderRadius: 20,
     borderWidth: 2,
-    backgroundColor: '#13122A',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 5,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -71,9 +72,9 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', width: 140, height: 140, borderRadius: 70, top: -30, right: -40 },
   play: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   playText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', marginLeft: 2 },
-  en: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'center', lineHeight: 18 },
-  tr: { color: '#BDB9E8', fontSize: 13, fontWeight: '700' },
+  en: { color: '#3B2E5A', fontSize: 14, fontWeight: '900', textAlign: 'center', lineHeight: 18 },
+  tr: { color: '#7F749C', fontSize: 13, fontWeight: '700' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  time: { color: '#BDB9E8', fontSize: 12, fontWeight: '800' },
+  time: { color: '#7F749C', fontSize: 12, fontWeight: '800' },
   more: { width: 120, height: 190, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', padding: 10 },
 });

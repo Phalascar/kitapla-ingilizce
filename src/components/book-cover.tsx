@@ -2,25 +2,23 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { LevelBadge, ProgressBar } from '@/components/ui';
-import { Fonts } from '@/constants/theme';
+import { ProgressBar } from '@/components/ui';
 import { imageSource, type Book, type PageImage } from '@/lib/data';
 import { hashString } from '@/lib/seed';
 import type { BookProgress } from '@/lib/store';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Resmi olmayan kitaplar için klasik cilt renkleri: [zemin, süs ve yazı rengi] */
-const BINDINGS: [string, string][] = [
-  ['#1F3A5F', '#E9D8A6'], // lacivert / altın
-  ['#6B1E2E', '#F1D6A0'], // bordo
-  ['#24493A', '#E6D3A3'], // orman yeşili
-  ['#4A2C5A', '#EBD5B3'], // mürdüm
-  ['#7A4A1E', '#F6E7C8'], // taba
-  ['#1E5257', '#EADBB8'], // petrol
-  ['#2F2F35', '#D9C38A'], // kömür
-  ['#8C3B2A', '#F3E1C0'], // kiremit
+/** Resmi olmayan kitaplar için pastel kapak renkleri: [zemin, yazı rengi, süs] */
+const BINDINGS: [string, string, string][] = [
+  ['#FFE3EE', '#B8326B', '🌸'],
+  ['#DDF1FF', '#1C6FA8', '🐳'],
+  ['#FFF1C7', '#8F5F00', '🌻'],
+  ['#D9F6E6', '#1B7A4B', '🍀'],
+  ['#EDE5FF', '#5B3BB5', '🦄'],
+  ['#FFE7D9', '#AE4C17', '🦊'],
+  ['#DFF7F4', '#16756C', '🐢'],
+  ['#FCE4F8', '#8A2C80', '🦋'],
 ];
-const GROUP_MARK: Record<string, string> = { pic: '✿', tale: '✦', novel: '❦', world: '❧' };
 
 /** Kitabın kapak resmi; resmi yoksa eski cilt kapaklarını andıran bir kapak çizer. */
 export function CoverArt({ book, width, height }: { book: Book; width: number; height: number }) {
@@ -33,15 +31,15 @@ export function CoverArt({ book, width, height }: { book: Book; width: number; h
       </View>
     );
   }
-  const [bg, ink] = BINDINGS[hashString(book.id) % BINDINGS.length];
+  const [bg, ink, mark] = BINDINGS[hashString(book.id) % BINDINGS.length];
   const small = width < 110;
   const title = book.t.replace(/\s*\((orijinal metin|in Words of One Syllable)\)$/, '');
   return (
     <View style={[styles.art, { width, height, backgroundColor: bg, borderColor: bg }]}>
-      <View style={[styles.frame, { borderColor: ink }]}>
-        <Text style={[styles.mark, { color: ink }]}>{GROUP_MARK[book.grp ?? ''] ?? '❦'}</Text>
+      <View style={[styles.frame, { borderColor: `${ink}44` }]}>
+        <Text style={styles.mark}>{mark}</Text>
         <Text
-          style={[styles.coverTitle, { color: ink, fontSize: small ? 12 : 15, lineHeight: small ? 15 : 19 }]}
+          style={[styles.coverTitle, { color: ink, fontSize: small ? 12 : 16, lineHeight: small ? 15 : 20 }]}
           numberOfLines={small ? 4 : 5}
           adjustsFontSizeToFit
           minimumFontScale={0.7}>
@@ -71,9 +69,6 @@ export function BookCover({ book, progress, width = 132 }: { book: Book; progres
       accessibilityLabel={`${book.t}, seviye ${book.lvl}`}>
       <View>
         <CoverArt book={book} width={width} height={height} />
-        <View style={styles.badge}>
-          <LevelBadge level={book.lvl} />
-        </View>
         {progress?.finished ? (
           <View style={[styles.done, { backgroundColor: theme.success }]}>
             <Text style={styles.doneText}>✓</Text>
@@ -81,12 +76,12 @@ export function BookCover({ book, progress, width = 132 }: { book: Book; progres
         ) : null}
       </View>
       {reading && book.p ? <ProgressBar value={(progress.page + 1) / book.p} /> : null}
-      <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
-        {book.t}
-      </Text>
-      <Text style={{ color: theme.textSecondary, fontSize: 12 }} numberOfLines={1}>
-        {book.by}
-      </Text>
+      {/* resimsiz kapakta başlık zaten kapağın üstünde yazıyor */}
+      {book.cover ? (
+        <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
+          {book.t}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -116,7 +111,7 @@ export function PageImageView({ img, maxHeight = 420 }: { img: PageImage; maxHei
 
 const styles = StyleSheet.create({
   art: {
-    borderRadius: 12,
+    borderRadius: 18,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
@@ -129,29 +124,28 @@ const styles = StyleSheet.create({
     right: 7,
     bottom: 7,
     left: 7,
-    borderWidth: 1,
-    borderRadius: 6,
+    borderWidth: 2,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
     gap: 6,
   },
-  mark: { fontSize: 16, opacity: 0.85 },
-  coverTitle: { fontFamily: Fonts.serif, fontWeight: '700', textAlign: 'center' },
-  rule: { width: 28, height: 1, opacity: 0.7 },
-  coverBy: { fontFamily: Fonts.serif, fontSize: 11, fontStyle: 'italic', textAlign: 'center', opacity: 0.9 },
-  badge: { position: 'absolute', top: 6, left: 6 },
+  mark: { fontSize: 30 },
+  coverTitle: { fontWeight: '900', textAlign: 'center' },
+  rule: { width: 28, height: 3, borderRadius: 2, opacity: 0.5 },
+  coverBy: { fontSize: 11, fontWeight: '700', textAlign: 'center', opacity: 0.8 },
   done: {
     position: 'absolute',
     top: 6,
     right: 6,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   doneText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
-  title: { fontSize: 14, fontWeight: '700', lineHeight: 18 },
+  title: { fontSize: 15, fontWeight: '800', lineHeight: 19 },
   caption: { fontSize: 13, lineHeight: 18, fontStyle: 'italic', textAlign: 'center' },
 });
