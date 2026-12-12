@@ -1,4 +1,4 @@
-// Kelime ve cümleleri okur. Uygulamayla gelen kayıtlı ses varsa (assets/voice,
+// Kelime ve cümleleri okur. Uygulamayla gelen kayıtlı ses varsa (ses paketleri,
 // npm run voice ile üretilir) onu çalar; yoksa telefonun (ya da tarayıcının) kendi
 // İngilizce sesini kullanır. Bazı telefonlarda okuma motoru ya da İngilizce ses paketi
 // yüklü değildir; o zaman hiç ses çıkmaz. Bunu fark edip nasıl düzelteceğini gösteririz.
@@ -6,8 +6,8 @@ import type { AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Alert, Linking, Platform } from 'react-native';
 
-import { VOICE } from '@/data/voice';
 import { voiceKey } from '@/lib/voice-key';
+import { hasVoice, voiceUri } from '@/lib/voice-source';
 
 let voiceId: string | undefined;
 let checking: Promise<VoiceStatus> | null = null;
@@ -18,25 +18,35 @@ let recording: AudioPlayer | null = null;
 
 /** Bu metnin uygulamayla gelen kaydı var mı */
 export function hasRecording(text: string): boolean {
-  return VOICE[voiceKey(text)] !== undefined;
+  return hasVoice(voiceKey(text));
 }
 
-/** Kayıt varsa çalar ve true döner */
-function playRecording(text: string): boolean {
-  const source = VOICE[voiceKey(text)];
+/**
+ * Kayıt varsa çalmaya başlar ve true döner. Klip paketten ilk kez çıkarılırken kısa bir an
+ * sürebilir; okunamazsa telefonun kendi sesine (fallback) düşer.
+ */
+function playRecording(text: string, gen: number, fallback: () => void): boolean {
+  const key = voiceKey(text);
   // web'de sayfa sunucuda hazırlanırken (SSR) ses çalınmaz
-  if (source === undefined || typeof window === 'undefined') return false;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- SSR'da yüklenmesin diye geç yükleme
-    const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
-    recording?.remove();
-    recording = createAudioPlayer(source);
-    recording.play();
-    return true;
-  } catch {
-    recording = null;
-    return false;
-  }
+  if (!hasVoice(key) || typeof window === 'undefined') return false;
+  void voiceUri(key).then((uri) => {
+    if (gen !== generation) return;
+    if (!uri) {
+      fallback();
+      return;
+    }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- SSR'da yüklenmesin diye geç yükleme
+      const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
+      recording?.remove();
+      recording = createAudioPlayer({ uri });
+      recording.play();
+    } catch {
+      recording = null;
+      fallback();
+    }
+  });
+  return true;
 }
 
 function stopRecording() {
@@ -129,7 +139,12 @@ export function speak(text: string, rate = 0.9) {
   const gen = ++generation;
   Speech.stop();
   stopRecording();
-  if (playRecording(text)) return;
+  if (playRecording(text, gen, () => speakWithEngine(text, rate, gen))) return;
+  speakWithEngine(text, rate, gen);
+}
+
+/** Telefonun/tarayıcının kendi İngilizce sesiyle okur. */
+function speakWithEngine(text: string, rate: number, gen: number) {
   if (!checking) void checkVoices();
   let started = false;
   Speech.speak(text, {

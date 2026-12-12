@@ -1,6 +1,6 @@
 // Kayıtlı sesler: ElevenLabs ile gramer videolarının anlatımını (Türkçe + İngilizce),
-// çizgi dersleri ve kelimeleri küçük MP3'lere çevirir, assets/voice klasörüne koyar ve
-// src/data/voice.ts haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar,
+// çizgi dersleri ve kelimeleri küçük MP3'lere çevirir, assets/voice klasörüne koyar, grup başına
+// bir ses paketi (assets/voice-packs/*.vpk) ve src/data/voice.ts haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar,
 // yoksa telefonun kendi sesini kullanır (gramer videoları kaydı yoksa sessiz oynar).
 //
 //   npm run voice              → yalnızca sayar: kaç metin, kaç karakter, tahmini kredi (kredi harcamaz)
@@ -26,6 +26,7 @@ import { voiceKey } from '../src/lib/voice-key.ts';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VOICE_DIR = join(ROOT, 'assets', 'voice');
 const MANIFEST = join(VOICE_DIR, 'manifest.json');
+const PACK_DIR = join(ROOT, 'assets', 'voice-packs');
 const MAP_FILE = join(ROOT, 'src', 'data', 'voice.ts');
 
 const API = 'https://api.elevenlabs.io';
@@ -121,27 +122,63 @@ const exists = (file: string) => existsSync(join(VOICE_DIR, file)) && statSync(j
 /** MP3 süresi (ms): 32 kbps sabit hızda bayt / 4 */
 const durationMs = (file: string) => Math.round(statSync(join(VOICE_DIR, file)).size / 4);
 
+/**
+ * Kayıtlar uygulamaya tek tek değil, grup başına bir paket dosyası olarak girer
+ * (assets/voice-packs/<grup>.vpk: MP3'lerin art arda eklenmiş hâli). 1.037 ayrı MP3, APK'da
+ * 1.037 ayrı Android kaynağı demekti ve 1.5.1'den sonra APK bir Huawei telefonda "sertifika
+ * bulunamadı" hatasıyla kurulmadı. Uygulama bir klibi ilk kez çalarken paketten çıkarır
+ * (src/lib/voice-source.ts). Tek tek MP3'ler assets/voice'ta kaynak olarak kalır, pakete girmez.
+ */
 function writeMap(m: Manifest): number {
-  const list = Object.entries(m.files)
-    .filter(([, file]) => exists(file))
-    .sort(([a], [b]) => a.localeCompare(b));
-  const rows = list.map(([key, file]) => `  ${JSON.stringify(key)}: require('@/assets/voice/${file}'),`);
-  const msRows = list.map(([key, file]) => `  ${JSON.stringify(key)}: ${durationMs(file)},`);
+  const items = collect(m).filter((i) => exists(i.file));
+  mkdirSync(PACK_DIR, { recursive: true });
+  const rows: string[] = [];
+  const msRows: string[] = [];
+  const packs: string[] = [];
+  const digest = createHash('sha1');
+  for (const group of GROUPS) {
+    const list = items.filter((i) => i.group === group).sort((a, b) => a.key.localeCompare(b.key));
+    const file = join(PACK_DIR, `${group}.vpk`);
+    if (!list.length) {
+      if (existsSync(file)) writeFileSync(file, Buffer.alloc(0));
+      continue;
+    }
+    const index = packs.length;
+    packs.push(group);
+    const chunks: Buffer[] = [];
+    let offset = 0;
+    for (const item of list) {
+      const data = readFileSync(join(VOICE_DIR, item.file));
+      rows.push(`  ${JSON.stringify(item.key)}: [${index}, ${offset}, ${data.length}],`);
+      msRows.push(`  ${JSON.stringify(item.key)}: ${durationMs(item.file)},`);
+      chunks.push(data);
+      offset += data.length;
+    }
+    const pack = Buffer.concat(chunks);
+    digest.update(pack);
+    writeFileSync(file, pack);
+  }
   const head = [
     '// Bu dosya otomatik üretilir, elle değiştirme: npm run voice',
     '// Kayıtlı sesler (ElevenLabs ile üretildi). Anahtar: voiceKey(metin).',
+    '// Kayıtlar grup paketlerindedir: VOICE[anahtar] = [paket, başlangıç baytı, uzunluk].',
   ];
-  const body = rows.length
-    ? [
-        'export const VOICE: Record<string, number> = {',
-        ...rows,
-        '};',
-        '/** kayıtların yaklaşık süresi (ms) */',
-        'export const VOICE_MS: Record<string, number> = {',
-        ...msRows,
-        '};',
-      ]
-    : ['export const VOICE: Record<string, number> = {};', '/** kayıtların yaklaşık süresi (ms) */', 'export const VOICE_MS: Record<string, number> = {};'];
+  const body = [
+    `/** paketlerin içeriği değişince önbellekteki eski klipler kullanılmasın */`,
+    `export const VOICE_VERSION = ${JSON.stringify(rows.length ? digest.digest('hex').slice(0, 10) : '')};`,
+    'export const VOICE_PACKS: number[] = [',
+    '  /* eslint-disable @typescript-eslint/no-require-imports -- Metro varlıkları require ile bağlanır */',
+    ...packs.map((g) => `  require('@/assets/voice-packs/${g}.vpk'),`),
+    '  /* eslint-enable @typescript-eslint/no-require-imports */',
+    '];',
+    'export const VOICE: Record<string, readonly [number, number, number]> = {',
+    ...rows,
+    '};',
+    '/** kayıtların yaklaşık süresi (ms) */',
+    'export const VOICE_MS: Record<string, number> = {',
+    ...msRows,
+    '};',
+  ];
   writeFileSync(MAP_FILE, `${[...head, ...body].join('\n')}\n`);
   return rows.length;
 }

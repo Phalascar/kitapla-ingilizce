@@ -88,8 +88,9 @@ npm run apk          # → dist/KitaplaIngilizce.apk
 
 - Gerekenler: JDK 17 ve Android SDK/NDK. Unity'nin Android modülü kuruluysa betik onları kendisi bulur; değilse `JAVA_HOME` ve `ANDROID_HOME` ortam değişkenlerini ver.
 - Proje yolu uzunsa (Windows'taki 260 karakter sınırı), betik projeyi `C:\kb` klasörüne kopyalayıp orada derler. Başka bir klasör için `KITAPLA_BUILD_DIR` değişkenini ver.
-- APK hata ayıklama anahtarıyla imzalanır. Bu, telefona elle kurmak için yeterlidir ama Play Store için değildir. Bazı telefonların (ör. Huawei) kurulum programıyla uyum için v1, v2 ve v3 imzalarının üçü de atılır.
-- Varsayılan olarak yalnızca 64-bit kod (`arm64-v8a`) paketlenir; iki mimariyle APK 128 MiB'yi geçiyordu ve 1.5.1 bir telefonda kurulamadı. 32-bit telefonlar için: `KITAPLA_ABIS=armeabi-v7a,arm64-v8a npm run apk`.
+- APK hata ayıklama anahtarıyla imzalanır. Bu, telefona elle kurmak için yeterlidir ama Play Store için değildir. Geniş uyum için v1 ve v2 imzaları birlikte atılır.
+- Varsayılan olarak yalnızca 64-bit kod (`arm64-v8a`) paketlenir; 32-bit kod APK'ya yaklaşık 15 MB ekler. 32-bit telefonlar için: `KITAPLA_ABIS=armeabi-v7a,arm64-v8a npm run apk`.
+- 1.5.1 ve 1.5.2, 1.037 ses dosyasını APK'ya ayrı ayrı Android kaynağı olarak koyuyordu ve bir Huawei telefonda "kurulum paketinde sertifika bulunamadı" hatasıyla kurulmadı. 1.5.3'ten beri sesler dört paket dosyasında (`assets/voice-packs/*.vpk`) gelir.
 - APK'da sunucu yoktur, bu yüzden "Bu cümlede ne demek?" yapay zekâ düğmesi APK'da görünmez. Sözlük ve diğer her şey çevrimdışı çalışır.
 
 ### Yapay zekâ kurulumu (isteğe bağlı)
@@ -106,7 +107,7 @@ Anahtar yoksa uygulama çalışmaya devam eder. Bu durumda yapay zekâ düğmesi
 
 ### Kayıtlı sesler (ElevenLabs, isteğe bağlı)
 
-[scripts/build-voice.mts](scripts/build-voice.mts) gramer videolarının anlatımını (Türkçe açıklamalar ve İngilizce örnekler, aynı kadın sesiyle), çizgi derslerin anlatımını, resimli kelimeleri ve A1 kelimelerini ElevenLabs ile küçük MP3 dosyalarına çevirir (`assets/voice/`) ve [src/data/voice.ts](src/data/voice.ts) haritasını yazar. Uygulama bir metni okurken önce bu kayıtlara bakar; kayıt yoksa telefonun kendi sesini kullanır.
+[scripts/build-voice.mts](scripts/build-voice.mts) gramer videolarının anlatımını (Türkçe açıklamalar ve İngilizce örnekler, aynı kadın sesiyle), çizgi derslerin anlatımını, resimli kelimeleri ve A1 kelimelerini ElevenLabs ile küçük MP3 dosyalarına çevirir (`assets/voice/`), bunları grup başına bir pakette birleştirir (`assets/voice-packs/*.vpk`: videolar, çizgi dersler, resimli kelimeler, A1) ve [src/data/voice.ts](src/data/voice.ts) haritasını yazar (her klibin hangi pakette, hangi baytta olduğu). APK'ya tek tek MP3'ler değil yalnızca bu dört paket girer. Uygulama bir metni okurken önce bu kayıtlara bakar: klibi ilk kez gerektiğinde paketten telefonun önbelleğine çıkarır ([src/lib/voice-source.ts](src/lib/voice-source.ts)); kayıt yoksa telefonun kendi sesini kullanır. Var olan MP3'lerden paketleri yeniden yazmak için: `npm run voice -- --map`.
 
 1. [elevenlabs.io](https://elevenlabs.io) hesabında bir API anahtarı oluştur.
 2. `.env` dosyasına `ELEVENLABS_API_KEY=...` satırını ekle. Anahtarı koda ya da git'e koyma (`.env` git'e eklenmez).

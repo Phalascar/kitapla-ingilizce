@@ -22,7 +22,7 @@ import { Backdrop, SceneView, STAGE } from '@/components/video-scenes';
 import { MaxContentWidth } from '@/constants/theme';
 import { getVideo, type GrammarVideo, narration, videoKey } from '@/data/grammar-videos';
 import { getLesson } from '@/lib/grammar';
-import { narrate, type Narrator, sceneLength, sceneVoiced, videoVoiced } from '@/lib/narrator';
+import { narrate, type Narrator, prepareVideo, sceneLength, sceneVoiced, videoVoiced } from '@/lib/narrator';
 import { sfx } from '@/lib/sfx';
 import { stopSpeaking } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -113,6 +113,11 @@ function Player({ v }: { v: GrammarVideo }) {
   }, [done, v.id, quizzes, score, recordGame]);
 
   useEffect(() => () => stopSpeaking(), []);
+
+  // videonun seslerini paketten önceden çıkar, sahneler beklemeden başlasın
+  useEffect(() => {
+    void prepareVideo(v);
+  }, [v]);
 
   const go = (to: number) => {
     setI(Math.max(0, Math.min(n, to)));

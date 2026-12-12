@@ -1,11 +1,12 @@
 // Gramer videolarının seslendirmesi: bir sahnenin kayıtlı kliplerini sırayla çalar.
-// Kayıtlar npm run voice ile üretilir (src/data/voice.ts). Bir sahnenin bütün klipleri
-// kayıtlıysa sahne sesli oynar; değilse oynatıcı sessiz, süreye göre ilerler.
+// Kayıtlar npm run voice ile üretilir (ses paketleri, src/data/voice.ts). Bir sahnenin bütün
+// klipleri kayıtlıysa sahne sesli oynar; değilse oynatıcı sessiz, süreye göre ilerler.
 import type { AudioPlayer } from 'expo-audio';
 
 import { type Clip, type GrammarVideo, narration, sceneMs, type VScene } from '@/data/grammar-videos';
-import { VOICE, VOICE_MS } from '@/data/voice';
+import { VOICE_MS } from '@/data/voice';
 import { voiceKey } from '@/lib/voice-key';
+import { hasVoice, prepareVoices, voiceUri } from '@/lib/voice-source';
 
 /** ilk klipten önce bekleme (sahne girişi görünsün) */
 const LEAD = 500;
@@ -14,13 +15,13 @@ const GAP = 280;
 /** son klipten sonra, sahne geçmeden önce */
 const TAIL = 700;
 
-const source = (c: Clip) => VOICE[voiceKey(c.text)];
+const voiced = (c: Clip) => hasVoice(voiceKey(c.text));
 const clipMs = (c: Clip) => VOICE_MS[voiceKey(c.text)] ?? Math.max(900, c.text.length * 70);
 
 /** Sahnenin bütün klipleri kayıtlı mı */
 export function sceneVoiced(s: VScene): boolean {
   const clips = narration(s);
-  return clips.length > 0 && clips.every((c) => source(c) !== undefined);
+  return clips.length > 0 && clips.every(voiced);
 }
 
 /** Videoda en az bir sesli sahne var mı */
@@ -38,6 +39,11 @@ export function sceneLength(s: VScene, voiced = sceneVoiced(s)): number {
 export function videoLength(v: GrammarVideo): string {
   const s = Math.round(v.scenes.reduce((n, sc) => n + sceneLength(sc), 0) / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Videonun bütün kliplerini önceden paketten çıkarır, sahneler beklemeden başlasın. */
+export function prepareVideo(v: GrammarVideo): Promise<void> {
+  return prepareVoices(v.scenes.flatMap(narration).map((c) => voiceKey(c.text)));
 }
 
 export type Narrator = { pause: () => void; resume: () => void; stop: () => void };
@@ -96,25 +102,36 @@ export function narrate(clips: Clip[], on: { beat: (i: number) => void; end: () 
       return;
     }
     const clip = clips[index];
+    const at = index;
     on.beat(index);
-    const src = source(clip);
-    if (src === undefined || typeof window === 'undefined') {
+    if (!voiced(clip) || typeof window === 'undefined') {
       later(next, clipMs(clip));
       return;
     }
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports -- SSR'da yüklenmesin diye geç yükleme
-      const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
-      const p = createAudioPlayer(src);
-      player = p;
-      sub = p.addListener('playbackStatusUpdate', (st) => {
-        if (st.didJustFinish && player === p) finish();
-      });
-      p.play();
-      armWatchdog(clipMs(clip));
-    } catch {
-      later(next, clipMs(clip));
-    }
+    // klip paketten çıkarılırken (çoğunlukla önceden hazırdır) çizelge beklemede kalır
+    void voiceUri(voiceKey(clip.text)).then((uri) => {
+      if (stopped || index !== at) return;
+      if (!uri) {
+        if (paused) pending = next;
+        else later(next, clipMs(clip));
+        return;
+      }
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- SSR'da yüklenmesin diye geç yükleme
+        const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
+        const p = createAudioPlayer({ uri });
+        player = p;
+        sub = p.addListener('playbackStatusUpdate', (st) => {
+          if (st.didJustFinish && player === p) finish();
+        });
+        if (paused) return;
+        p.play();
+        armWatchdog(clipMs(clip));
+      } catch {
+        if (paused) pending = next;
+        else later(next, clipMs(clip));
+      }
+    });
   };
 
   later(next, LEAD);

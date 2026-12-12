@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kitapla İngilizce",
     "slug": "kitapla-ingilizce",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kitaplaingilizce",
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "output": "server",

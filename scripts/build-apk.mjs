@@ -6,7 +6,7 @@
 //
 // Çalıştır: npm run apk        → dist/KitaplaIngilizce.apk
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,20 +106,19 @@ g = g.replace(
 );
 writeFileSync(rootGradle, g);
 
-// İmza: minSdk 24 olduğu için Gradle varsayılan olarak yalnızca v2 imza atıyor. 1.5.1'de bir Huawei telefon
-// "kurulum paketinde sertifika bulunamadı" dedi; en geniş uyum için v1 (JAR), v2 ve v3 imzaları birlikte atılır.
-// Anahtar aynı kalır (şablonun debug.keystore'u), bu yüzden yeni APK eskisinin üzerine kurulur.
+// İmza: minSdk 24 olduğu için Gradle varsayılan olarak yalnızca v2 imza atıyor. En geniş uyum için v1 (JAR)
+// ve v2 birlikte atılır. Anahtar aynı kalır (şablonun debug.keystore'u), yeni APK eskisinin üzerine kurulur.
 const appGradle = join(android, 'app/build.gradle');
 let ag = readFileSync(appGradle, 'utf8').replace(/\n *\/\/ build-apk imza[\s\S]*?\/\/ build-apk imza sonu/, '');
 ag = ag.replace(
   /(signingConfigs \{\s*debug \{[^}]*?keyPassword 'android')/,
-  `$1\n            // build-apk imza\n            enableV1Signing true\n            enableV2Signing true\n            enableV3Signing true\n            // build-apk imza sonu`,
+  `$1\n            // build-apk imza\n            enableV1Signing true\n            enableV2Signing true\n            // build-apk imza sonu`,
 );
 if (!ag.includes('enableV1Signing true')) throw new Error('android/app/build.gradle içinde imza ayarı bulunamadı');
 writeFileSync(appGradle, ag);
 
-// İşlemci: varsayılan olarak yalnızca 64-bit (arm64-v8a). İki mimariyle APK 128 MiB'yi geçiyor ve 1.5.1
-// telefonda kurulamadı; 32-bit kod ~15 MB tutuyor. 2017'den beri satılan telefonların neredeyse hepsi 64-bit.
+// İşlemci: varsayılan olarak yalnızca 64-bit (arm64-v8a); 32-bit kod APK'ya ~15 MB ekliyor.
+// 2017'den beri satılan telefonların neredeyse hepsi 64-bit.
 // 32-bit telefon için: KITAPLA_ABIS=armeabi-v7a,arm64-v8a npm run apk
 const abis = process.env.KITAPLA_ABIS || 'arm64-v8a';
 const props = join(android, 'gradle.properties');
@@ -140,6 +139,12 @@ if (win && root.length > 40) {
   if (r.status === null || r.status >= 8) throw new Error(`robocopy başarısız oldu (çıkış kodu ${r.status})`);
 }
 const workAndroid = join(work, 'android');
+// React Native'in Gradle görevi JS paketinin varlıklarını (resimler, ses paketleri, kitaplar) bu klasörlere
+// yazar ama önceki derlemeden kalanları silmez: artık kullanılmayan dosyalar (ör. 1.5.3'te pakete
+// dönüştürülen 1.037 tek MP3) APK'ya girmeye devam ediyordu. Her derlemede temiz başlanır.
+for (const d of ['app/build/generated/res/react', 'app/build/generated/assets/react']) {
+  rmSync(join(workAndroid, d), { recursive: true, force: true });
+}
 // Expo, CMake'in nesne dosyası yol sınırını 1024'e çıkarıyor; Windows'ta Unity'deki CMake 3.22'nin
 // Ninja'sı uzun yolları desteklemediği için 0 verilip CMake'in kendi kısaltması (250) kullanılır.
 const gradleArgs = ['assembleRelease', '--console=plain'];
